@@ -1,0 +1,81 @@
+{
+  "manifest_version": 3,
+  "name": "TridiPort",
+  "version": "1.0.0",
+  "version_name": "1.0.0",
+  "description": "Do MakerWorld para a sua impressora: escolha Creator 5, AD5X, AD5M ou Snapmaker U1 e converta o 3MF em 1 clique, no seu computador.",
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "32": "assets/icons/icon32.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "32": "assets/icons/icon32.png"
+    },
+    "default_title": "TridiPort"
+  },
+  "permissions": [
+    "downloads",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://makerworld.com/*",
+    "https://makerworld.com.cn/*"
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://makerworld.com/*",
+        "https://makerworld.com.cn/*"
+      ],
+      "js": [
+        "lib/jszip.min.js",
+        "u1_custom_printer_profiles.js",
+        "u1_filament_merge.js",
+        "u1_project_merge.js",
+        "u1_profile_resolver.js",
+        "u1_compatibility.js",
+        "u1_model_parser.js",
+        "u1_bambu_parser.js",
+        "u1_project_parser.js",
+        "u1_project_builder.js",
+        "u1_3mf_metadata.js",
+        "u1_project_report.js",
+        "converter.js",
+        "c5_converter.js",
+        "u1_error_report.js",
+        "u1_download_settings.js",
+        "u1_output_download.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/*",
+        "assets/profiles/*",
+        "injected.js",
+        "assets/c5/*",
+        "assets/brand/*"
+      ],
+      "matches": [
+        "https://makerworld.com/*",
+        "https://makerworld.com.cn/*"
+      ]
+    }
+  ],
+  "short_name": "TridiPort",
+  "homepage_url": "https://tridimenta.com.br"
+}

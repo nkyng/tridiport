@@ -1,0 +1,53 @@
+TridiPort — licensing overview
+==============================
+
+TridiPort combines original code with code and data from other open projects.
+Each part keeps the license of its origin. See THIRD_PARTY_NOTICES.md for the
+full attribution of every component.
+
+1. Original TridiPort code — MIT License
+   Files: c5_converter.js (JavaScript port and printer registry), options.html,
+   options.js, assets/brand/*, assets/icons/*, and the TridiPort changes made to
+   content.js and injected.js.
+
+   Copyright (c) 2026 Tridimenta
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in
+   all copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+   The Tridimenta name, logo and "T" symbol are trademarks of Tridimenta and are
+   not covered by this license.
+
+2. MakerWorld integration (based on MakerWorld to Snapmaker U1 v1.10.0)
+   MIT License, Copyright (c) 2026 gwmeek, Copyright (c) 2026 Dragon2203.
+   Full text: LICENSE-UPSTREAM-MIT. Used with the author's agreement.
+
+3. Portions derived from bambu-to-snapmaker-u1 (thadius83)
+   PolyForm Noncommercial License 1.0.0. Full text: LICENSE-POLYFORM.
+   Required Notice: Copyright thadius83 (https://github.com/thadius83)
+   Because of these portions, TridiPort as a whole may only be used and
+   distributed for noncommercial purposes. TridiPort is free, has no ads and
+   no paid features.
+
+4. Flashforge conversion engine (port of Flashforge Bridge v0.3.0, zamora322)
+   Reused and published with written permission from the author (2026-12-05).
+
+5. Printer profiles in assets/c5/profiles.json
+   Extracted by Flashforge Bridge from Orca-Flashforge, which is based on
+   OrcaSlicer (GNU Affero General Public License v3.0). The profiles are
+   redistributed unchanged in content; the full source of TridiPort is public.
