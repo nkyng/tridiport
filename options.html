@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TridiPort</title>
+  <link rel="icon" href="assets/icons/icon32.png">
+  <style>
+    @font-face { font-family: "Mont"; font-weight: 400; src: local("Mont Regular"), local("Mont-Regular"); }
+    @font-face { font-family: "Mont"; font-weight: 600; src: local("Mont SemiBold"), local("Mont-SemiBold"); }
+    @font-face { font-family: "Mont"; font-weight: 700; src: local("Mont Bold"), local("Mont-Bold"); }
+    @font-face { font-family: "Mont"; font-weight: 800; src: local("Mont Heavy"), local("Mont-Heavy"); }
+
+    :root {
+      --ink: #14161B; --offwhite: #F2F3F5; --coral: #FF5C39;
+      --n-300: #B0B5BF; --n-400: #8A8F9C; --n-500: #6A6F7B; --n-600: #4E525C;
+      --n-700: #383B43; --n-800: #23262F; --n-900: #14161B; --n-950: #0D0E12;
+      --success: #22B573; --info: #3B82F6; --info-bg: #EAF1FE;
+      --bg: var(--n-950); --surface: var(--n-900); --raised: var(--n-800);
+      --border: var(--n-800); --text: var(--offwhite); --muted: var(--n-400);
+      --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
+      --r-md: 12px; --r-lg: 16px; --r-pill: 999px;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 400 16px/1.5 "Mont", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    main { max-width: 560px; margin: 0 auto; padding: var(--s-7) var(--s-4) var(--s-6); }
+
+    .brand { display: block; width: 160px; height: auto; margin-bottom: var(--s-6); }
+    .overline {
+      font-weight: 600; font-size: 12px; line-height: 1.3; letter-spacing: .07em;
+      text-transform: uppercase; color: var(--muted); margin: 0 0 var(--s-2);
+    }
+    h1 { font-weight: 800; font-size: 32px; line-height: 1.1; letter-spacing: -.01em; margin: 0 0 var(--s-3); }
+    .lead { font-size: 18px; line-height: 1.5; color: var(--muted); margin: 0 0 var(--s-6); }
+    .lead strong { color: var(--text); font-weight: 600; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r-lg); padding: var(--s-2) var(--s-5);
+    }
+    .row {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--s-4);
+      min-height: 72px; padding: var(--s-3) 0; border-bottom: 1px solid var(--border);
+    }
+    .row:last-child { border-bottom: 0; }
+    .row-label { font-weight: 600; font-size: 14px; line-height: 1.4; letter-spacing: .02em; }
+    .row-help { display: block; font-weight: 400; font-size: 13px; letter-spacing: 0; color: var(--muted); }
+
+    select {
+      appearance: none; -webkit-appearance: none;
+      width: 240px; height: 48px; padding: 0 40px 0 var(--s-4);
+      font: 400 16px "Mont", system-ui, sans-serif; color: var(--text);
+      background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238A8F9C' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;
+      border: 1px solid var(--n-700); border-radius: var(--r-md); cursor: pointer;
+    }
+    select:focus-visible, .switch input:focus-visible + span { outline: 2px solid var(--coral); outline-offset: 2px; }
+    select:hover { border-color: var(--n-600); }
+
+    .switch { position: relative; display: inline-flex; width: 52px; height: 32px; flex-shrink: 0; cursor: pointer; }
+    .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+    .switch span {
+      width: 100%; height: 100%; border-radius: var(--r-pill);
+      background: var(--n-700); transition: background .15s;
+    }
+    .switch span::after {
+      content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px;
+      border-radius: 50%; background: var(--offwhite); transition: transform .15s;
+    }
+    .switch input:checked + span { background: var(--coral); }
+    .switch input:checked + span::after { transform: translateX(20px); }
+
+    .notice {
+      margin-top: var(--s-4); padding: var(--s-4); border-radius: var(--r-md);
+      background: var(--info-bg); color: var(--ink); font-size: 14px; line-height: 1.4;
+    }
+    .notice a { color: var(--ink); font-weight: 600; }
+
+    .status {
+      position: fixed; left: 50%; bottom: var(--s-5); transform: translate(-50%, 8px);
+      padding: var(--s-2) var(--s-4); border-radius: var(--r-pill);
+      background: var(--raised); border: 1px solid var(--n-700);
+      font-weight: 600; font-size: 14px; letter-spacing: .02em; color: var(--text);
+      opacity: 0; transition: opacity .15s, transform .15s; pointer-events: none;
+    }
+    .status.show { opacity: 1; transform: translate(-50%, 0); }
+    .status::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--success); margin-right: var(--s-2); }
+
+    .steps { margin: var(--s-6) 0 0; padding: 0; list-style: none; counter-reset: step; }
+    .steps li { counter-increment: step; display: flex; gap: var(--s-3); padding: var(--s-2) 0; color: var(--muted); font-size: 14px; }
+    .steps li::before {
+      content: counter(step); flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%;
+      display: grid; place-items: center; background: var(--raised); color: var(--text);
+      font-weight: 600; font-size: 12px;
+    }
+
+    footer { margin-top: var(--s-7); padding-top: var(--s-5); border-top: 1px solid var(--border); color: var(--n-500); font-size: 12px; line-height: 1.5; }
+    footer a { color: var(--n-400); }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 480px) {
+      .row { flex-direction: column; align-items: stretch; }
+      select { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="brand" src="assets/brand/logo-clara.svg" alt="Tridimenta">
+
+    <p class="overline">Extensão para o MakerWorld</p>
+    <h1>TridiPort</h1>
+    <p class="lead">Escolha a impressora. O botão dela aparece no MakerWorld e
+      converte o 3MF em <strong>~1 s</strong>, no seu computador.</p>
+
+    <section class="card" aria-label="Configurações">
+      <div class="row">
+        <label class="row-label" for="targetPrinterId">Impressora
+          <span class="row-help">6 modelos</span></label>
+        <select id="targetPrinterId"></select>
+      </div>
+
+      <div id="ffOnly">
+        <div class="row">
+          <label class="row-label" for="nozzleDiameter">Bico</label>
+          <select id="nozzleDiameter">
+            <option value="0.25">0,25 mm</option>
+            <option value="0.4">0,4 mm</option>
+            <option value="0.6">0,6 mm</option>
+            <option value="0.8">0,8 mm</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="row-label" for="bedType">Mesa</label>
+          <select id="bedType">
+            <option value="textured_pei">PEI texturizada</option>
+            <option value="smooth_pei">PEI lisa / High Temp</option>
+            <option value="cool_plate">Cool Plate</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="row-label" for="filamentBrand">Perfis de filamento</label>
+          <select id="filamentBrand">
+            <option value="generic">Genéricos</option>
+            <option value="flashforge">Flashforge</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="row-label" for="recenterIfDifferentBed">Centralizar na mesa
+            <span class="row-help">Ajusta modelos feitos para mesas de outro tamanho</span></label>
+          <label class="switch"><input type="checkbox" id="recenterIfDifferentBed"><span></span></label>
+        </div>
+      </div>
+    </section>
+
+    <div id="u1Only" class="notice" hidden>
+      O Snapmaker U1 usa o conversor original da extensão do U1.
+      <a href="u1_options.html" target="_blank">Abrir configurações avançadas do U1</a>
+    </div>
+
+    <ol class="steps">
+      <li>Abra um modelo no MakerWorld e escolha o perfil de impressão.</li>
+      <li>Clique no botão da sua impressora, ao lado de "Todas as impressoras".</li>
+      <li>Clique em "Converter para…" e abra o arquivo no fatiador.</li>
+    </ol>
+
+    <footer>
+      <a href="https://tridimenta.com.br" target="_blank">tridimenta.com.br</a> · @tridimenta<br>
+      Gratuita e de código aberto. Conversão com o motor do Flashforge Bridge (zamora322) e
+      integração baseada no MakerWorld to Snapmaker U1 (Dragon2203), com autorização dos autores.
+      Sem vínculo com MakerWorld, Bambu Lab, Flashforge ou Snapmaker.
+    </footer>
+  </main>
+
+  <div class="status" id="status" role="status">Salvo</div>
+
+  <script src="c5_converter.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
