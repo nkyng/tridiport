@@ -6,10 +6,12 @@
   <title>TridiPort</title>
   <link rel="icon" href="assets/icons/icon32.png">
   <style>
-    @font-face { font-family: "Mont"; font-weight: 400; src: local("Mont Regular"), local("Mont-Regular"); }
-    @font-face { font-family: "Mont"; font-weight: 600; src: local("Mont SemiBold"), local("Mont-SemiBold"); }
-    @font-face { font-family: "Mont"; font-weight: 700; src: local("Mont Bold"), local("Mont-Bold"); }
-    @font-face { font-family: "Mont"; font-weight: 800; src: local("Mont Heavy"), local("Mont-Heavy"); }
+    /* Private family name: a partially installed system "Mont" (e.g. Mont Free,
+       Heavy only) can never take over body text. Missing faces fall back to system-ui. */
+    @font-face { font-family: "TP Mont"; font-weight: 400; src: local("Mont Regular"), local("Mont-Regular"); }
+    @font-face { font-family: "TP Mont"; font-weight: 600; src: local("Mont SemiBold"), local("Mont-SemiBold"); }
+    @font-face { font-family: "TP Mont"; font-weight: 700; src: local("Mont Bold"), local("Mont-Bold"); }
+    @font-face { font-family: "TP Mont"; font-weight: 800; src: local("Mont Heavy"), local("Mont-Heavy"); }
 
     :root {
       --ink: #14161B; --offwhite: #F2F3F5; --coral: #FF5C39;
@@ -25,7 +27,7 @@
     * { box-sizing: border-box; }
     body {
       margin: 0; background: var(--bg); color: var(--text);
-      font: 400 16px/1.5 "Mont", system-ui, sans-serif;
+      font: 400 16px/1.5 "TP Mont", system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
     main { max-width: 560px; margin: 0 auto; padding: var(--s-7) var(--s-4) var(--s-6); }
@@ -54,7 +56,7 @@
     select {
       appearance: none; -webkit-appearance: none;
       width: 240px; height: 48px; padding: 0 40px 0 var(--s-4);
-      font: 400 16px "Mont", system-ui, sans-serif; color: var(--text);
+      font: 400 16px "TP Mont", system-ui, sans-serif; color: var(--text);
       background: var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238A8F9C' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;
       border: 1px solid var(--n-700); border-radius: var(--r-md); cursor: pointer;
     }
