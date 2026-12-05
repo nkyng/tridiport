@@ -20,6 +20,7 @@ const C5_DEFAULT_OPTIONS = Object.freeze({
   bedType: 'textured_pei',
   filamentBrand: 'generic',
   recenterIfDifferentBed: true,
+  autoSelect: true,
 });
 
 const C5_SETTINGS_STORAGE_KEY = 'ffc5Settings';
@@ -1290,6 +1291,12 @@ function ffc5FindPrinter(id) {
 }
 
 let ffc5ActivePrinter = FFC5_PRINTERS[0];
+let ffc5SettingsCache = null;
+
+// True once the settings are loaded and "Já abrir selecionado" is on.
+function ffc5AutoSelectEnabled() {
+  return Boolean(ffc5SettingsCache && ffc5SettingsCache.autoSelect !== false);
+}
 
 function ffc5PrinterLabel() {
   return ffc5ActivePrinter.label;
@@ -1320,8 +1327,10 @@ function ffc5RefreshPageLabels() {
 }
 
 function ffc5ApplySettings(settings) {
-  ffc5ActivePrinter = ffc5FindPrinter(settings?.targetPrinterId);
+  ffc5SettingsCache = { ...C5_DEFAULT_OPTIONS, ...(settings || {}) };
+  ffc5ActivePrinter = ffc5FindPrinter(ffc5SettingsCache.targetPrinterId);
   ffc5RefreshPageLabels();
+  try { window.dispatchEvent(new Event('ffc5-settings-changed')); } catch (_) { /* no window */ }
 }
 
 (function ffc5InitPrinterSelection() {
