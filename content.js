@@ -5607,6 +5607,46 @@ function createButtonIconSvg(state) {
   }
 
 
+  // TridiPort: "Já abrir selecionado" — activate the printer button once per
+  // model page. If the user turns it off, it stays off until the next model.
+  let ffc5AutoActivatedPath = null;
+
+  function maybeAutoActivateFfc5Dropdown(button) {
+    if (
+      !button ||
+      typeof ffc5AutoSelectEnabled !== 'function' ||
+      !ffc5AutoSelectEnabled() ||
+      u1ModeActive ||
+      u1DropdownBusy ||
+      isConverting ||
+      ffc5AutoActivatedPath === location.pathname ||
+      !findButton()
+    ) {
+      return;
+    }
+
+    const path = location.pathname;
+    ffc5AutoActivatedPath = path;
+
+    window.setTimeout(() => {
+      if (
+        location.pathname !== path ||
+        u1ModeActive ||
+        u1DropdownBusy ||
+        isConverting ||
+        !button.isConnected
+      ) {
+        return;
+      }
+
+      void toggleU1DropdownMode();
+    }, 600);
+  }
+
+  window.addEventListener('ffc5-settings-changed', () => {
+    scheduleU1Reconcile(0);
+  });
+
   async function toggleU1DropdownMode() {
     if (
       u1DropdownBusy ||
@@ -6072,6 +6112,10 @@ function createButtonIconSvg(state) {
 
     const integration =
       injectOrReuseU1DropdownButton(match);
+
+    maybeAutoActivateFfc5Dropdown(
+      integration.button
+    );
 
     summary.u1OptionAction =
       integration.action;

@@ -5,6 +5,7 @@ const OPT_DEFAULTS = {
   bedType: 'textured_pei',
   filamentBrand: 'generic',
   recenterIfDifferentBed: true,
+  autoSelect: true,
 };
 const FIELDS = Object.keys(OPT_DEFAULTS);
 const api = typeof browser !== 'undefined' && browser?.storage ? browser : chrome;
