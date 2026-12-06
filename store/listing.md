@@ -48,10 +48,11 @@ TridiPort não tem vínculo com MakerWorld, Bambu Lab, Flashforge ou Snapmaker. 
 
 | Arquivo | Uso |
 |---|---|
-| screenshot-1-hero-1280x800.png | Captura de tela 1 |
-| screenshot-2-opcoes-1280x800.png | Captura de tela 2 |
+| screenshot-1-makerworld-1280x800.png | Captura de tela 1 (página real do MakerWorld com o botão ativo) |
+| screenshot-2-um-clique-1280x800.png | Captura de tela 2 |
+| screenshot-3-hero-1280x800.png | Captura de tela 3 |
+| screenshot-4-opcoes-1280x800.png | Captura de tela 4 |
 | promo-pequeno-440x280.png | Bloco promocional pequeno |
 | promo-marquee-1400x560.png | Bloco promocional marquee (opcional) |
 | ../assets/icons/icon128.png | Ícone da loja |
 
-Recomendado: adicionar uma captura real da página de um modelo no MakerWorld com o botão ativo (1280x800).
