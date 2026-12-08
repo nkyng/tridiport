@@ -50,6 +50,7 @@
       min-height: 72px; padding: var(--s-3) 0; border-bottom: 1px solid var(--border);
     }
     .row:last-child { border-bottom: 0; }
+    .row:has(+ #ffOnly[hidden]) { border-bottom: 0; }
     .row-label { font-weight: 600; font-size: 14px; line-height: 1.4; letter-spacing: .02em; }
     .row-help { display: block; font-weight: 400; font-size: 13px; letter-spacing: 0; color: var(--muted); }
 
@@ -76,6 +77,7 @@
     .switch input:checked + span { background: var(--coral); }
     .switch input:checked + span::after { transform: translateX(20px); }
 
+    .u1card { margin-top: var(--s-4); }
     .notice {
       margin-top: var(--s-4); padding: var(--s-4); border-radius: var(--r-md);
       background: var(--info-bg); color: var(--ink); font-size: 14px; line-height: 1.4;
@@ -165,10 +167,47 @@
       </div>
     </section>
 
-    <div id="u1Only" class="notice" hidden>
-      O Snapmaker U1 usa o conversor original da extensão do U1.
-      <a href="u1_options.html" target="_blank">Abrir configurações avançadas do U1</a>
-    </div>
+    <section class="card u1card" id="u1Only" aria-label="Configurações do Snapmaker U1" hidden>
+      <div class="row">
+        <label class="row-label" for="u1ProfileChoice">Perfil de impressão
+          <span class="row-help">Manter o do autor ajusta o perfil do modelo para o U1</span></label>
+        <select id="u1ProfileChoice">
+          <option value="preserve">Manter o do autor</option>
+        </select>
+      </div>
+      <div class="row">
+        <label class="row-label" for="filamentPresetMode">Perfis de filamento</label>
+        <select id="filamentPresetMode">
+          <option value="preserve">Manter os do modelo</option>
+          <option value="force_generic">Genéricos</option>
+        </select>
+      </div>
+      <div class="row">
+        <label class="row-label" for="forceBrimOff">Desligar brim automático
+          <span class="row-help">Evita o brim que o fatiador adiciona sozinho</span></label>
+        <label class="switch"><input type="checkbox" id="forceBrimOff"><span></span></label>
+      </div>
+      <div class="row">
+        <label class="row-label" for="forceExcludeObject">Excluir objeto durante a impressão
+          <span class="row-help">Mantém a malha adaptativa e o cancelamento por peça</span></label>
+        <label class="switch"><input type="checkbox" id="forceExcludeObject"><span></span></label>
+      </div>
+      <div class="row">
+        <label class="row-label" for="autoFixOrganicVariableLayer">Corrigir suporte com camada variável
+          <span class="row-help">Evita erro ao abrir modelos com suporte orgânico</span></label>
+        <label class="switch"><input type="checkbox" id="autoFixOrganicVariableLayer"><span></span></label>
+      </div>
+      <div class="row">
+        <label class="row-label" for="fixMultiPlatePositioning">Ajustar modelos com várias placas
+          <span class="row-help">Reposiciona as peças na grade de placas do U1</span></label>
+        <label class="switch"><input type="checkbox" id="fixMultiPlatePositioning"><span></span></label>
+      </div>
+      <div class="row">
+        <label class="row-label" for="orcaCompatibility">Abrir no OrcaSlicer comum
+          <span class="row-help">Deixe desligado se você usa o Snapmaker Orca</span></label>
+        <label class="switch"><input type="checkbox" id="orcaCompatibility"><span></span></label>
+      </div>
+    </section>
 
     <ol class="steps">
       <li>Abra um modelo no MakerWorld e escolha o perfil de impressão.</li>

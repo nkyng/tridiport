@@ -46,7 +46,7 @@ Sempre confira o projeto no fatiador antes de imprimir.
 - Completa até 4 slots de filamento nas multicoloridas; com 5 cores ou mais, mantém todas.
 - Reposiciona as placas para a mesa da impressora e centraliza os objetos.
 
-O Snapmaker U1 usa o conversor original da extensão MakerWorld to Snapmaker U1.
+O Snapmaker U1 usa o conversor da extensão MakerWorld to Snapmaker U1, com as opções (perfil de impressão, filamentos, brim, excluir objeto, várias placas, OrcaSlicer comum) na própria página de opções da TridiPort.
 
 ## Instalar pelo código
 
