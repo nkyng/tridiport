@@ -125,6 +125,22 @@ async function buildU1Project(input, opts = {}) {
     u1Settings
   );
 
+  // TridiPort: use the source layer height only when the U1 has an official
+  // profile with that height. Otherwise keep the fallback profile's own height
+  // (0.20 mm Standard) instead of inventing one.
+  {
+    const firstValue = v => parseFloat(String(Array.isArray(v) ? v[0] : v));
+    const baseLayer = firstValue(u1Settings?.layer_height);
+    const sourceLayer = firstValue(origSettings?.layer_height);
+    if (
+      Number.isFinite(baseLayer) &&
+      Number.isFinite(sourceLayer) &&
+      Math.abs(baseLayer - sourceLayer) > 0.0005
+    ) {
+      combined.layer_height = u1Settings.layer_height;
+    }
+  }
+
 // -----------------------------------------------------------------------------
 // Normalize template arrays
 // -----------------------------------------------------------------------------
