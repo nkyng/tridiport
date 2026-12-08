@@ -41,7 +41,7 @@ Sempre confira o projeto no fatiador antes de imprimir.
 ## O que a conversão faz (Flashforge)
 
 - Troca máquina, processo e filamentos pelos perfis oficiais da impressora escolhida.
-- Usa a mesma altura de camada do perfil escolhido no MakerWorld (0,16 vira 0,16; 0,20 vira 0,20), em todas as impressoras.
+- Usa o perfil oficial com a mesma altura de camada do perfil escolhido no MakerWorld (0,16 vira 0,16). Se a impressora não tem perfil oficial nessa altura, usa o 0,20 mm Standard, com camada de 0,20.
 - Mantém os ajustes do autor: paredes, preenchimento, suportes,
   brim, ironing, costura, temperaturas personalizadas e outros.
 - Completa até 4 slots de filamento nas multicoloridas; com 5 cores ou mais, mantém todas.

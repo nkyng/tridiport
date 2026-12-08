@@ -342,20 +342,33 @@ function c5ResolveFilamentProfile(bundle, nozzle, brand, materialType, sourcePro
   return found;
 }
 
-function c5FindClosestProcess(bundle, nozzle, targetLayerHeight) {
+// TridiPort rule: use the official profile with the SAME layer height as the
+// source file. If the printer has none, fall back to the standard 0.20 mm
+// profile (never invent a layer height that has no official profile).
+const C5_DEFAULT_LAYER_HEIGHT = 0.2;
+
+function c5FindProcessForLayer(bundle, nozzle, targetLayerHeight) {
   const matching = bundle.processes.filter(p => p.nozzle === nozzle);
   const pool = matching.length ? matching : bundle.processes;
-  let best = null;
-  let bestD = Infinity;
-  for (const p of pool) {
-    const d = Math.abs(p.layer_height - targetLayerHeight);
-    if (best === null || d < bestD) {
-      best = p;
-      bestD = d;
-    }
+  if (!pool.length) throw new Error(`No process profile for nozzle ${nozzle}`);
+
+  const same = h => Math.abs(h - targetLayerHeight) < 0.0005;
+  const exact = pool.filter(p => same(p.layer_height));
+  if (exact.length) {
+    const standard = exact.find(p => /standard/i.test(p.id));
+    return { process: standard || exact[0], exact: true };
   }
-  if (!best) throw new Error(`No process profile for nozzle ${nozzle}`);
-  return best;
+
+  const byDistance = (a, b) =>
+    Math.abs(a.layer_height - C5_DEFAULT_LAYER_HEIGHT) -
+    Math.abs(b.layer_height - C5_DEFAULT_LAYER_HEIGHT);
+  const defaults = pool.slice().sort(byDistance);
+  const best = defaults[0];
+  const sameHeight = defaults.filter(
+    p => Math.abs(p.layer_height - best.layer_height) < 0.0005
+  );
+  const standard = sameHeight.find(p => /standard/i.test(p.id));
+  return { process: standard || best, exact: false };
 }
 
 // ---------------------------------------------------------------------------
@@ -477,7 +490,16 @@ function c5TransformProjectSettings(sourceConfig, options, profiles) {
   let layerHeight = c5ParseF64(c5ValueAsString(sourceConfig.layer_height) ?? '');
   if (Number.isNaN(layerHeight)) layerHeight = 0.2;
 
-  const process = c5FindClosestProcess(bundle, options.nozzleDiameter, layerHeight);
+  const { process, exact: layerMatched } =
+    c5FindProcessForLayer(bundle, options.nozzleDiameter, layerHeight);
+  if (!layerMatched) {
+    warnings.push(
+      `${spec.printer_name} has no official ${layerHeight} mm profile; using ${process.id}.`
+    );
+  }
+  // Layer heights that follow the chosen official profile when the source
+  // height does not exist for this printer.
+  const skipDesignerKeys = layerMatched ? new Set() : new Set(['layer_height']);
 
   const srcColors = c5ExtractStringList(sourceConfig, 'filament_colour');
   const srcTypes = c5ExtractStringList(sourceConfig, 'filament_type');
@@ -523,6 +545,7 @@ function c5TransformProjectSettings(sourceConfig, options, profiles) {
   let preservedCount = 0;
   for (const key of C5_DESIGNER_PROCESS_KEYS) {
     if (!(key in sourceConfig)) continue;
+    if (skipDesignerKeys.has(key)) continue;
     const srcVal = sourceConfig[key];
     if (key === 'tree_support_wall_count') {
       const s = c5ValueAsString(srcVal);
