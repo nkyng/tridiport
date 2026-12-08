@@ -1443,8 +1443,9 @@ function createButtonIconSvg(state) {
 
         selectedCustomPrinterProfileId,
 
+        // TridiPort: always follow the print profile of the source file.
         printProfileMode:
-          currentSettings.printProfileMode,
+          'preserve',
 
         filamentPresetMode:
           currentSettings.filamentPresetMode,

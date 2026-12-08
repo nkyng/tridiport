@@ -41,12 +41,13 @@ Sempre confira o projeto no fatiador antes de imprimir.
 ## O que a conversão faz (Flashforge)
 
 - Troca máquina, processo e filamentos pelos perfis oficiais da impressora escolhida.
-- Mantém os ajustes do autor: altura de camada, paredes, preenchimento, suportes,
+- Usa a mesma altura de camada do perfil escolhido no MakerWorld (0,16 vira 0,16; 0,20 vira 0,20), em todas as impressoras.
+- Mantém os ajustes do autor: paredes, preenchimento, suportes,
   brim, ironing, costura, temperaturas personalizadas e outros.
 - Completa até 4 slots de filamento nas multicoloridas; com 5 cores ou mais, mantém todas.
 - Reposiciona as placas para a mesa da impressora e centraliza os objetos.
 
-O Snapmaker U1 usa o conversor da extensão MakerWorld to Snapmaker U1, com as opções (perfil de impressão, filamentos, brim, excluir objeto, várias placas, OrcaSlicer comum) na própria página de opções da TridiPort.
+O Snapmaker U1 usa o conversor da extensão MakerWorld to Snapmaker U1, com as opções (filamentos, brim, excluir objeto, várias placas, OrcaSlicer comum) na própria página de opções da TridiPort.
 
 ## Instalar pelo código
 
