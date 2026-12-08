@@ -40,37 +40,17 @@ function syncSet(values) {
   });
 }
 
-async function loadU1Profiles(selected) {
-  const sel = document.getElementById('u1ProfileChoice');
-  try {
-    const list = await fetch(chrome.runtime.getURL('assets/profiles.json')).then(r => r.json());
-    for (const p of list.filter(x => String(x.nozzle || '0.4') === '0.4')) {
-      const o = document.createElement('option');
-      o.value = p.id;
-      o.textContent = `Sempre ${p.display.replace(/^(\d+)\.(\d+)mm/, '$1,$2 mm')}`;
-      sel.appendChild(o);
-    }
-  } catch (err) {
-    console.warn('[TridiPort] U1 profiles not loaded', err);
-  }
-  sel.value = selected;
-  if (sel.value !== selected) sel.value = 'preserve';
-}
-
 async function loadU1() {
   const s = await syncGet(U1_DEFAULTS);
   for (const k of U1_TOGGLES) document.getElementById(k).checked = !!s[k];
   document.getElementById('filamentPresetMode').value = s.filamentPresetMode;
-  await loadU1Profiles(s.printProfileMode === 'force' ? s.forcedProfileId : 'preserve');
 }
 
 async function saveU1() {
   const values = {};
   for (const k of U1_TOGGLES) values[k] = document.getElementById(k).checked;
   values.filamentPresetMode = document.getElementById('filamentPresetMode').value;
-  const choice = document.getElementById('u1ProfileChoice').value;
-  values.printProfileMode = choice === 'preserve' ? 'preserve' : 'force';
-  if (choice !== 'preserve') values.forcedProfileId = choice;
+  values.printProfileMode = 'preserve';
   await syncSet(values);
   showSaved();
 }
@@ -144,7 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
   load();
   loadU1();
   for (const f of FIELDS) document.getElementById(f).addEventListener('change', save);
-  for (const id of [...U1_TOGGLES, 'filamentPresetMode', 'u1ProfileChoice']) {
+  for (const id of [...U1_TOGGLES, 'filamentPresetMode']) {
     document.getElementById(id).addEventListener('change', saveU1);
   }
 });
