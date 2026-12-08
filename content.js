@@ -5337,6 +5337,66 @@ function createButtonIconSvg(state) {
     return match.printerTrigger || null;
   }
 
+  // MakerWorld (Dec 2026) opens the printer filter on hover instead of click.
+  // Simulate the pointer entering/leaving the trigger; fall back to click()
+  // for the older click-to-open UI.
+  function dispatchNativePrinterHover(trigger, entering) {
+    const rect = trigger.getBoundingClientRect();
+    const x = entering ? rect.left + rect.width / 2 : rect.left - 40;
+    const y = entering ? rect.top + rect.height / 2 : rect.top - 40;
+    const init = {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      clientX: x,
+      clientY: y,
+      view: window,
+      pointerType: 'mouse',
+      isPrimary: true,
+    };
+    const types = entering
+      ? ['pointerover', 'pointerenter', 'mouseover', 'mouseenter']
+      : ['pointerout', 'pointerleave', 'mouseout', 'mouseleave'];
+
+    for (const type of types) {
+      const Ctor = type.startsWith('pointer') && typeof PointerEvent === 'function'
+        ? PointerEvent
+        : MouseEvent;
+      const bubbles = !type.endsWith('enter') && !type.endsWith('leave');
+      trigger.dispatchEvent(new Ctor(type, { ...init, bubbles }));
+    }
+  }
+
+  async function setNativePrinterTriggerExpanded(
+    trigger,
+    expanded,
+    isCurrentOperation
+  ) {
+    const wanted = expanded ? 'true' : 'false';
+
+    if (trigger.getAttribute('aria-expanded') === wanted) {
+      return;
+    }
+
+    dispatchNativePrinterHover(trigger, expanded);
+
+    const viaHover =
+      await waitForNativePrinterState(() => {
+        const current = getCurrentNativePrinterTrigger();
+        return current && current.getAttribute('aria-expanded') === wanted;
+      }, 400, 25, isCurrentOperation);
+
+    if (viaHover || !isCurrentOperation()) {
+      return;
+    }
+
+    const current = getCurrentNativePrinterTrigger();
+
+    if (current && current.getAttribute('aria-expanded') !== wanted) {
+      current.click();
+    }
+  }
+
   async function openNativePrinterDropdown(
     isCurrentOperation
   ) {
@@ -5361,11 +5421,11 @@ function createButtonIconSvg(state) {
       return existingPanel;
     }
 
-    if (
-      trigger.getAttribute('aria-expanded') !== 'true'
-    ) {
-      trigger.click();
-    }
+    await setNativePrinterTriggerExpanded(
+      trigger,
+      true,
+      isCurrentOperation
+    );
 
     return await waitForNativePrinterState(() => {
       const currentTrigger =
@@ -5401,11 +5461,11 @@ function createButtonIconSvg(state) {
       return false;
     }
 
-    if (
-      trigger.getAttribute('aria-expanded') === 'true'
-    ) {
-      trigger.click();
-    }
+    await setNativePrinterTriggerExpanded(
+      trigger,
+      false,
+      isCurrentOperation
+    );
 
     const closed =
       await waitForNativePrinterState(() => {
