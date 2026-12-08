@@ -13,25 +13,23 @@ Textos para colar no painel do desenvolvedor (Store listing / Privacy).
 
 ## Descrição
 
-TridiPort coloca o botão da sua impressora na página de cada modelo do MakerWorld. Escolha o perfil de impressão, clique na sua impressora e depois em "Converter para…": o 3MF é baixado já ajustado para ela, pronto para o fatiador.
+TridiPort leva o arquivo do MakerWorld direto para a sua impressora 3D.
 
-Impressoras:
-• Flashforge Creator 5 e Creator 5 Pro (Flash Studio / Orca-Flashforge)
-• Flashforge AD5X, Adventurer 5M e Adventurer 5M Pro (Orca-Flashforge)
-• Snapmaker U1 (Snapmaker Orca)
+Na página de um modelo, a extensão adiciona o botão da sua impressora ao lado do filtro de impressoras. Escolha o perfil de impressão e clique em "Converter para…": o projeto 3MF é baixado já ajustado, pronto para abrir no fatiador.
+
+Funciona com as impressoras Flashforge da linha Creator 5, AD5X e Adventurer 5M, e com a Snapmaker U1.
 
 O que a conversão faz:
-• Usa os perfis oficiais de máquina, processo e filamento da impressora escolhida
-• Mantém os ajustes do autor: camada, paredes, preenchimento, suportes, brim, ironing e temperaturas
-• Ajusta os slots de filamento das impressoras multicoloridas e reposiciona as placas na mesa
+• Aplica os perfis oficiais de máquina, processo e filamento da impressora escolhida
+• Mantém os ajustes do autor do modelo, como altura de camada, paredes, preenchimento, suportes e temperaturas
+• Organiza os filamentos das impressoras multicoloridas e centraliza as peças na mesa
+• Pode deixar o botão já selecionado ao abrir um modelo
 
-Privacidade:
-• A conversão roda no seu computador. Nenhum arquivo é enviado para servidor.
-• Sem conta, sem anúncios, sem rastreamento e sem limite de uso.
+Privacidade: a conversão acontece no seu computador. Nenhum arquivo é enviado para servidor, e não há conta, anúncios ou limite de uso.
 
-Gratuita e de código aberto. Feita pela Tridimenta (impressão 3D, Viçosa-MG) com base no Flashforge Bridge (zamora322) e no MakerWorld to Snapmaker U1 (Dragon2203), com autorização dos autores.
+Extensão gratuita e de código aberto, feita pela Tridimenta, de Viçosa-MG. Confira sempre o projeto no fatiador antes de imprimir.
 
-TridiPort não tem vínculo com MakerWorld, Bambu Lab, Flashforge ou Snapmaker. Os nomes aparecem só para indicar compatibilidade. Confira sempre o projeto no fatiador antes de imprimir.
+> Nota: a primeira descrição (lista de impressoras com os fatiadores entre parênteses) foi rejeitada em 2026-12-07 como "spam de palavra-chave" (Yellow Argon). Cite cada marca/modelo uma vez, em texto corrido.
 
 ## Aba Privacidade
 
