@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TridiPort",
-  "version": "1.0.5",
-  "version_name": "1.0.5",
+  "version": "1.0.6",
+  "version_name": "1.0.6",
   "description": "Do MakerWorld para a sua impressora: escolha Creator 5, AD5X, AD5M ou Snapmaker U1 e converta o 3MF em 1 clique, no seu computador.",
   "icons": {
     "16": "assets/icons/icon16.png",
