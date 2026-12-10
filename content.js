@@ -2074,10 +2074,17 @@ function createButtonIconSvg(state) {
           ) <=
           horizontalTolerance;
 
+        // MUI Popper flips the menu above the button when there is not
+        // enough room below it (placement "top-end"), so accept both.
         const directlyBelow =
           Math.abs(
             rect.top -
             buttonRect.bottom
+          ) <=
+          verticalTolerance ||
+          Math.abs(
+            rect.bottom -
+            buttonRect.top
           ) <=
           verticalTolerance;
 
@@ -2212,11 +2219,21 @@ function createButtonIconSvg(state) {
 
     dispatchMakerWorldClick(arrow);
 
-    const dropdown =
+    let dropdown =
       await poll(
         findVisibleMakerWorldDropdown,
         2000
       );
+
+    // Fallback for a hover-driven menu (like MakerWorld's printer filter).
+    if (!dropdown) {
+      dispatchNativePrinterHover(arrow, true);
+      dropdown =
+        await poll(
+          findVisibleMakerWorldDropdown,
+          1500
+        );
+    }
 
     if (!dropdown) {
       throw new Error(
