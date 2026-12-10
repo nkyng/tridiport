@@ -804,6 +804,7 @@ function createButtonIconSvg(state) {
     }
 
     u1ModeActive = active;
+    if (!active && typeof tpHideManualPanel === 'function') tpHideManualPanel();
     _resultState = 'ready';
     _lastErrorReportText = '';
 
@@ -1034,9 +1035,154 @@ function createButtonIconSvg(state) {
     startConversion(btn);
   }, true);
 
+  // ── TridiPort plan C: drop or pick the 3MF manually ───────────────────────
+
+  const TP_MANUAL_PANEL_ID =
+    'tp-manual-source-panel';
+
+  function tpIsDragWithFiles(event) {
+    return Array.from(event.dataTransfer?.types || []).includes('Files');
+  }
+
+  function tpFirst3mf(fileList) {
+    return Array.from(fileList || [])
+      .find(file => /\.3mf$/i.test(file.name)) || null;
+  }
+
+  function tpStartManualConversion(file) {
+    if (!file || isConverting) return;
+    const btn = findButton();
+    if (!btn) return;
+    const blobUrl = URL.createObjectURL(file);
+    startConversion(btn, {
+      blobUrl,
+      name: file.name,
+    }).finally(() => {
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    });
+  }
+
+  function tpHideManualPanel() {
+    document.getElementById(TP_MANUAL_PANEL_ID)?.remove();
+  }
+
+  function tpShowManualPanel(btn) {
+    tpHideManualPanel();
+
+    const anchor =
+      btn?.parentElement?.parentElement;
+    if (!anchor?.parentElement) return;
+
+    const panel =
+      document.createElement('div');
+    panel.id = TP_MANUAL_PANEL_ID;
+    panel.setAttribute('role', 'region');
+    panel.style.cssText = [
+      'margin:8px 0 0',
+      'padding:12px 14px',
+      'border:1.5px dashed #FF5C39',
+      'border-radius:12px',
+      'background:rgba(255,92,57,.08)',
+      'color:inherit',
+      'font:14px/1.4 system-ui,sans-serif',
+      'text-align:center',
+      'transition:background .15s',
+    ].join(';');
+
+    const title = document.createElement('div');
+    title.style.cssText = 'font-weight:600;margin-bottom:4px';
+    title.textContent = 'Não consegui baixar o 3MF automaticamente.';
+
+    const text = document.createElement('div');
+    text.style.cssText = 'opacity:.8;margin-bottom:10px';
+    text.textContent = 'Baixe o 3MF pelo MakerWorld e arraste aqui, ou escolha o arquivo.';
+
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.3mf';
+    input.hidden = true;
+    input.addEventListener('change', () => {
+      const file = tpFirst3mf(input.files);
+      if (file) tpStartManualConversion(file);
+    });
+
+    const pick = document.createElement('button');
+    pick.type = 'button';
+    pick.textContent = 'Escolher arquivo 3MF';
+    pick.style.cssText = [
+      'cursor:pointer',
+      'border:0',
+      'border-radius:999px',
+      'padding:8px 16px',
+      'background:#FF5C39',
+      'color:#fff',
+      'font:600 14px system-ui,sans-serif',
+    ].join(';');
+    pick.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      input.click();
+    });
+
+    const report = document.createElement('button');
+    report.type = 'button';
+    report.textContent = 'Copiar relatório de erro';
+    report.style.cssText = 'cursor:pointer;border:0;background:none;color:inherit;opacity:.7;text-decoration:underline;margin-left:12px;font:13px system-ui,sans-serif';
+    report.addEventListener('click', async event => {
+      event.preventDefault();
+      event.stopPropagation();
+      const copied = await copyU1ErrorReport();
+      report.textContent = copied ? 'Relatório copiado' : 'Não foi possível copiar';
+    });
+
+    panel.addEventListener('dragover', event => {
+      if (!tpIsDragWithFiles(event)) return;
+      event.preventDefault();
+      panel.style.background = 'rgba(255,92,57,.18)';
+    });
+    panel.addEventListener('dragleave', () => {
+      panel.style.background = 'rgba(255,92,57,.08)';
+    });
+    panel.addEventListener('drop', event => {
+      if (!tpIsDragWithFiles(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      panel.style.background = 'rgba(255,92,57,.08)';
+      const file = tpFirst3mf(event.dataTransfer.files);
+      if (file) {
+        tpStartManualConversion(file);
+      } else {
+        text.textContent = 'Esse arquivo não é .3mf. Arraste o 3MF baixado do MakerWorld.';
+      }
+    });
+
+    const actions = document.createElement('div');
+    actions.append(pick, report, input);
+    panel.append(title, text, actions);
+    anchor.parentElement.insertBefore(panel, anchor.nextSibling);
+  }
+
+  // A 3MF can also be dropped straight onto the convert button at any time.
+  document.addEventListener('dragover', event => {
+    if (!u1ModeActive || !tpIsDragWithFiles(event)) return;
+    if (!event.target?.closest?.('span.primaryButton')) return;
+    event.preventDefault();
+  }, true);
+
+  document.addEventListener('drop', event => {
+    if (!u1ModeActive || !tpIsDragWithFiles(event)) return;
+    if (!event.target?.closest?.('span.primaryButton')) return;
+    const file = tpFirst3mf(event.dataTransfer.files);
+    if (!file) return;
+    event.preventDefault();
+    event.stopPropagation();
+    tpStartManualConversion(file);
+  }, true);
+
   // ── Conversion orchestration ──────────────────────────────────────────────────
-  async function startConversion(btn) {
+  async function startConversion(btn, manualSource = null) {
     isConverting = true;
+    tpHideManualPanel();
 
     // Restore a previous temporary error menu, but keep MakerWorld's dropdown
     // open when the user already opened it manually.
@@ -1144,8 +1290,22 @@ function createButtonIconSvg(state) {
         });
       }
 
+      // Plan C: a 3MF the user dropped or picked skips the MakerWorld download.
       const capturedDownload =
-        await triggerMakerWorldDownload();
+        manualSource
+          ? {
+              blobUrl:
+                manualSource.blobUrl,
+              requestUrl:
+                '',
+              captureTransport:
+                'manual-file',
+              httpStatus:
+                null,
+              responseType:
+                'file',
+            }
+          : await triggerMakerWorldDownload();
 
       const blobUrl =
         typeof capturedDownload === 'string'
@@ -1285,6 +1445,7 @@ function createButtonIconSvg(state) {
       // -------------------------------------------------------------------------
 
       let mwName =
+        manualSource?.name ||
         null;
 
       const responseIsZip =
@@ -1675,11 +1836,25 @@ function createButtonIconSvg(state) {
         _resultState
       );
 
+      const downloadStageFailed =
+        !manualSource &&
+        [
+          U1_DIAGNOSTIC_STAGES.CAPTURE_DOWNLOAD,
+          U1_DIAGNOSTIC_STAGES.FETCH_CAPTURED_RESPONSE,
+          U1_DIAGNOSTIC_STAGES.FETCH_CDN_FILE,
+        ].includes(failedStage);
+
+      if (downloadStageFailed) {
+        tpShowManualPanel(btn);
+      }
+
       try {
-        await showU1ErrorDropdown(
-          normalizedError,
-          diagnostics
-        );
+        if (!downloadStageFailed) {
+          await showU1ErrorDropdown(
+            normalizedError,
+            diagnostics
+          );
+        }
       } catch (dropdownError) {
         console.warn(
           '[TridiPort] Could not display the error dropdown:',
@@ -1948,7 +2123,7 @@ function createButtonIconSvg(state) {
       window.postMessage({ __ffc5StartCapture: true }, '*');
 
       setTimeout(() => {
-        clickNativeDownload().catch((err) => {
+        requestMakerWorldSource().catch((err) => {
           clearTimeout(timer);
           cleanup();
           window.postMessage({ __ffc5CancelCapture: true }, '*');
@@ -1956,6 +2131,197 @@ function createButtonIconSvg(state) {
         });
       }, 100);
     });
+  }
+
+  // ── TridiPort: resilient source download ──────────────────────────────────
+  //
+  // Order comes from the remote config (data only, see config.json in the
+  // repository): "api" asks MakerWorld's /f3mf endpoint directly, "menu"
+  // drives the native "Download 3MF" menu like before.
+
+  var TP_DEFAULT_REMOTE_CONFIG = {
+    schema: 1,
+    downloadMethods: ['api', 'menu'],
+    api: {
+      f3mfPath:
+        '/api/v1/design-service/instance/{instanceId}/f3mf?type=download',
+      headers: {
+        'X-BBL-Client-Type': 'web',
+        'X-BBL-Client-Version': '00.00.00.01',
+        'X-BBL-App-Source': 'makerworld',
+        'X-BBL-Client-Name': 'MakerWorld',
+      },
+      timeoutMs: 10000,
+    },
+    dropdown: {
+      horizontalTolerance: 12,
+      verticalTolerance: 16,
+      openTimeoutMs: 2000,
+    },
+  };
+
+  // var (not let) so early callers never hit the temporal dead zone.
+  var tpRemoteConfig =
+    TP_DEFAULT_REMOTE_CONFIG;
+
+  function tpMergeRemoteConfig(remote) {
+    if (!remote || typeof remote !== 'object' || remote.schema !== 1) {
+      return TP_DEFAULT_REMOTE_CONFIG;
+    }
+    const methods =
+      Array.isArray(remote.downloadMethods)
+        ? remote.downloadMethods.filter(m => m === 'api' || m === 'menu')
+        : [];
+    return {
+      schema: 1,
+      downloadMethods:
+        methods.length ? methods : TP_DEFAULT_REMOTE_CONFIG.downloadMethods,
+      api: {
+        ...TP_DEFAULT_REMOTE_CONFIG.api,
+        ...(remote.api && typeof remote.api === 'object' ? remote.api : {}),
+      },
+      dropdown: {
+        ...TP_DEFAULT_REMOTE_CONFIG.dropdown,
+        ...(remote.dropdown && typeof remote.dropdown === 'object' ? remote.dropdown : {}),
+      },
+    };
+  }
+
+  async function tpLoadRemoteConfig() {
+    try {
+      const result =
+        await chrome.runtime.sendMessage({ type: 'tp_get_remote_config' });
+      tpRemoteConfig =
+        tpMergeRemoteConfig(result?.config);
+    } catch (error) {
+      tpRemoteConfig =
+        TP_DEFAULT_REMOTE_CONFIG;
+    }
+    return tpRemoteConfig;
+  }
+
+  tpLoadRemoteConfig();
+
+  function tpDropdownSetting(name) {
+    const fallback =
+      { horizontalTolerance: 12, verticalTolerance: 16, openTimeoutMs: 2000 }[name];
+    const value =
+      Number(
+        (typeof tpRemoteConfig === 'object' && tpRemoteConfig)
+          ? tpRemoteConfig?.dropdown?.[name]
+          : undefined
+      );
+    return Number.isFinite(value) && value > 0
+      ? value
+      : fallback;
+  }
+
+  function resolveMakerWorldInstanceIdForPage() {
+    const fromHash =
+      location.hash.match(/profileId-(\d+)/)?.[1];
+    if (fromHash) return fromHash;
+
+    try {
+      const nextData =
+        JSON.parse(
+          document.getElementById('__NEXT_DATA__')?.textContent || 'null'
+        );
+      const design =
+        nextData?.props?.pageProps?.design;
+      if (
+        design &&
+        String(design.id) === String(getMakerWorldModelId()) &&
+        design.defaultInstanceId
+      ) {
+        return String(design.defaultInstanceId);
+      }
+    } catch (_) {}
+
+    return null;
+  }
+
+  function tryDirectMakerWorldDownload(config) {
+    const instanceId =
+      resolveMakerWorldInstanceIdForPage();
+
+    if (!instanceId) {
+      console.warn('[TridiPort] API download skipped: instance not found');
+      return Promise.resolve(false);
+    }
+
+    const path =
+      String(config.api.f3mfPath || '')
+        .replace('{instanceId}', encodeURIComponent(instanceId));
+
+    const requestId =
+      'tp-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+
+    return new Promise(resolve => {
+      let finished = false;
+
+      const done = (ok, detail) => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        window.removeEventListener('__ffc5_direct_result', onResult);
+        if (!ok) {
+          console.warn('[TridiPort] API download unavailable, trying the next method:', detail || 'timeout');
+        }
+        resolve(ok);
+      };
+
+      const onResult = event => {
+        let detail;
+        try { detail = JSON.parse(event.detail); } catch (_) { return; }
+        if (detail?.requestId !== requestId) return;
+        done(detail.ok === true, detail);
+      };
+
+      const timer =
+        setTimeout(
+          () => done(false, { reason: 'timeout' }),
+          Number(config.api.timeoutMs) > 0 ? Number(config.api.timeoutMs) : 10000
+        );
+
+      window.addEventListener('__ffc5_direct_result', onResult);
+      window.postMessage(
+        {
+          __ffc5DirectFetch: {
+            requestId,
+            url: path,
+            headers: config.api.headers || {},
+          },
+        },
+        '*'
+      );
+    });
+  }
+
+  async function requestMakerWorldSource() {
+    const config =
+      await tpLoadRemoteConfig();
+
+    let lastError =
+      null;
+
+    for (const method of config.downloadMethods) {
+      try {
+        if (method === 'api') {
+          if (await tryDirectMakerWorldDownload(config)) return;
+        } else if (method === 'menu') {
+          // A failed API attempt leaves the armed capture untouched, so the
+          // native menu request is captured by the same pipeline.
+          await clickNativeDownload();
+          return;
+        }
+      } catch (error) {
+        lastError = error;
+        console.warn('[TridiPort] download method failed:', method, error);
+      }
+    }
+
+    throw lastError ||
+      new Error('No MakerWorld download method succeeded');
   }
 
   // The ▼ chevron button has an SVG icon and no meaningful text.
@@ -2055,10 +2421,10 @@ function createButtonIconSvg(state) {
         // responsive rendering instead of depending on translated menu text
         // or generated mw-css-* class names.
         const horizontalTolerance =
-          12;
+          tpDropdownSetting('horizontalTolerance');
 
         const verticalTolerance =
-          16;
+          tpDropdownSetting('verticalTolerance');
 
         const leftAligned =
           Math.abs(
@@ -2222,7 +2588,7 @@ function createButtonIconSvg(state) {
     let dropdown =
       await poll(
         findVisibleMakerWorldDropdown,
-        2000
+        tpDropdownSetting('openTimeoutMs')
       );
 
     // Fallback for a hover-driven menu (like MakerWorld's printer filter).

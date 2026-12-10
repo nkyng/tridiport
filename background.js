@@ -265,6 +265,60 @@ function handleU1DeterminingFilename(
   return true;
 }
 
+
+// ── Remote configuration ────────────────────────────────────────────────────
+// TridiPort reads a small JSON file (data only, never code) from the public
+// GitHub repository, so MakerWorld changes can be handled without waiting for
+// a new store release. Built-in defaults are used whenever the file is missing,
+// invalid or unreachable.
+const TP_REMOTE_CONFIG_URL =
+  'https://raw.githubusercontent.com/nkyng/tridiport/main/config.json';
+const TP_REMOTE_CONFIG_CACHE_KEY = 'tpRemoteConfigCache';
+const TP_REMOTE_CONFIG_TTL_MS = 6 * 60 * 60 * 1000;
+
+async function tpFetchRemoteConfig(forceRefresh) {
+  let cached = null;
+  try {
+    cached = (await chrome.storage.local.get(TP_REMOTE_CONFIG_CACHE_KEY))[TP_REMOTE_CONFIG_CACHE_KEY] || null;
+  } catch (_) {}
+
+  if (!forceRefresh && cached && Date.now() - (cached.fetchedAt || 0) < TP_REMOTE_CONFIG_TTL_MS) {
+    return { config: cached.config, source: 'cache' };
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const resp = await fetch(TP_REMOTE_CONFIG_URL + '?t=' + Date.now(), {
+      cache: 'no-store',
+      credentials: 'omit',
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const config = await resp.json();
+    if (!config || typeof config !== 'object' || config.schema !== 1) {
+      throw new Error('Unsupported config schema');
+    }
+    try {
+      await chrome.storage.local.set({
+        [TP_REMOTE_CONFIG_CACHE_KEY]: { config, fetchedAt: Date.now() },
+      });
+    } catch (_) {}
+    return { config, source: 'remote' };
+  } catch (error) {
+    console.warn('[TridiPort] remote config unavailable:', error?.message || error);
+    if (cached?.config) return { config: cached.config, source: 'stale-cache' };
+    return { config: null, source: 'none' };
+  }
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg?.type !== 'tp_get_remote_config') return false;
+  tpFetchRemoteConfig(msg.forceRefresh === true).then(sendResponse);
+  return true;
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === 'u1_download') {
     const forceFilename =
