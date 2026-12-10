@@ -891,6 +891,94 @@ function repairU1PrinterSwiperVisibility(
   }
 }
 
+// ── Direct MakerWorld API download ──────────────────────────────────────────
+// Requests the same /f3mf JSON that MakerWorld's "Download 3MF" menu uses,
+// without clicking any page UI. Only same-origin /api/ paths and X-BBL-*
+// headers are accepted, whatever the remote configuration says.
+async function runU1DirectF3mfRequest(request) {
+  const requestId = String(request?.requestId || '');
+  const captureGeneration = u1CaptureGeneration;
+
+  const report = (ok, info) => {
+    window.dispatchEvent(
+      new CustomEvent('__ffc5_direct_result', {
+        detail: JSON.stringify({ requestId, ok, ...(info || {}) }),
+      })
+    );
+  };
+
+  try {
+    const target = new URL(String(request?.url || ''), location.origin);
+    if (target.origin !== location.origin || !target.pathname.startsWith('/api/')) {
+      report(false, { reason: 'blocked-url' });
+      return;
+    }
+
+    const headers = {};
+    for (const [key, value] of Object.entries(request?.headers || {})) {
+      if (/^x-bbl-[a-z0-9-]+$/i.test(key)) headers[key] = String(value);
+    }
+
+    const resp = await _baseFetch.call(window, target.href, {
+      method: 'GET',
+      credentials: 'include',
+      headers,
+    });
+
+    if (captureGeneration !== u1CaptureGeneration || !window.__ffc5Capturing) {
+      report(false, { reason: 'stale' });
+      return;
+    }
+
+    if (!resp.ok) {
+      report(false, { reason: 'http', httpStatus: resp.status });
+      return;
+    }
+
+    const buffer = await resp.arrayBuffer();
+    const head = new Uint8Array(buffer.slice(0, 2));
+    let valid = head[0] === 0x50 && head[1] === 0x4B;
+    if (!valid) {
+      try {
+        const json = JSON.parse(new TextDecoder().decode(buffer));
+        valid = Boolean(json && (json.url || json.downloadUrl || json.download_url));
+      } catch (_) {}
+    }
+    if (!valid) {
+      report(false, { reason: 'invalid-body', httpStatus: resp.status });
+      return;
+    }
+
+    if (captureGeneration !== u1CaptureGeneration || !window.__ffc5Capturing) {
+      report(false, { reason: 'stale' });
+      return;
+    }
+
+    window.__ffc5Capturing = false;
+    const blobUrl = URL.createObjectURL(
+      new Blob([buffer], { type: 'application/octet-stream' })
+    );
+    console.log('[TridiPort injected] source 3MF requested via MakerWorld API');
+    report(true, { httpStatus: resp.status });
+    window.dispatchEvent(
+      new CustomEvent('__ffc5_3mf', {
+        detail: JSON.stringify({
+          blobUrl,
+          requestUrl: target.href,
+          captureTransport: 'direct-api',
+          httpStatus: resp.status,
+          responseType: String(resp.type || 'basic'),
+        }),
+      })
+    );
+  } catch (error) {
+    report(false, {
+      reason: 'error',
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
 window.addEventListener('message', (e) => {
   if (
     e.source !== window ||
@@ -958,6 +1046,12 @@ window.addEventListener('message', (e) => {
 
     window.__ffc5Capturing =
       true;
+  }
+
+  if (e.data.__ffc5DirectFetch) {
+    runU1DirectF3mfRequest(
+      e.data.__ffc5DirectFetch
+    );
   }
 
   if (e.data.__ffc5CancelCapture) {

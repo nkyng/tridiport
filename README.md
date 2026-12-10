@@ -49,6 +49,20 @@ Sempre confira o projeto no fatiador antes de imprimir.
 
 O Snapmaker U1 usa o conversor da extensão MakerWorld to Snapmaker U1, com as opções (filamentos, brim, excluir objeto, várias placas, OrcaSlicer comum) na própria página de opções da TridiPort.
 
+## Quando o MakerWorld muda
+
+A TridiPort tenta baixar o 3MF nesta ordem:
+
+| # | Método | Como |
+|---|---|---|
+| 1 | API do MakerWorld | Pede o 3MF direto, sem clicar em menus |
+| 2 | Menu nativo | Abre "Baixar 3MF" como antes |
+| 3 | Manual | Se tudo falhar, aparece "Arraste o 3MF aqui" ou "Escolher arquivo 3MF". Também dá para soltar um `.3mf` direto no botão |
+
+A ordem dos métodos, o endereço da API e as tolerâncias ficam em [`config.json`](config.json).
+A extensão lê esse arquivo (só dados, sem código) a cada 6 h. Se algo quebrar, basta editar o
+`config.json` neste repositório: todos os usuários recebem a correção sem nova versão na loja.
+
 ## Instalar pelo código
 
 1. Baixe ou clone este repositório.
