@@ -1643,8 +1643,12 @@ async function convertToU1(inputBuffer, opts = {}) {
   // Build output ZIP structure
   // ---------------------------------------------------------------------------
 
+  // Edit the loaded ZIP in place instead of copying every entry into a new
+  // archive. JSZip then reuses the original compressed bytes of untouched
+  // entries (meshes under 3D/Objects can be hundreds of MB), so only the few
+  // rewritten metadata files are compressed again.
   const outZip =
-    new JSZip();
+    zip;
 
   let copiedFileCount =
     0;
@@ -1677,6 +1681,37 @@ async function convertToU1(inputBuffer, opts = {}) {
     'Simulated output ZIP entry copy failure.'
   );
 
+  const replacementsByName =
+    new Map();
+
+  if (project.u1.settingsBytes) {
+    replacementsByName.set(
+      'Metadata/project_settings.config',
+      project.u1.settingsBytes
+    );
+  }
+
+  if (metadata.modifiedSliceInfo) {
+    replacementsByName.set(
+      'Metadata/slice_info.config',
+      metadata.modifiedSliceInfo
+    );
+  }
+
+  if (metadata.modifiedModelSettings) {
+    replacementsByName.set(
+      'Metadata/model_settings.config',
+      metadata.modifiedModelSettings
+    );
+  }
+
+  if (metadata.modified3DModel) {
+    replacementsByName.set(
+      '3D/3dmodel.model',
+      metadata.modified3DModel
+    );
+  }
+
   for (const name of Object.keys(zip.files)) {
     diagnostics.setOperation({
       operation:
@@ -1686,15 +1721,15 @@ async function convertToU1(inputBuffer, opts = {}) {
         name,
     });
 
-    const entry =
-      zip.file(name);
+    const zipObject =
+      zip.files[name];
 
-    if (!entry || entry.dir) {
-      if (entry?.dir) {
-        outZip.folder(name);
-        directoryCount++;
-      }
+    if (!zipObject) {
+      continue;
+    }
 
+    if (zipObject.dir) {
+      directoryCount++;
       continue;
     }
 
@@ -1707,59 +1742,19 @@ async function convertToU1(inputBuffer, opts = {}) {
       safe.startsWith('..') ||
       safe.includes('/../')
     ) {
+      zip.remove(name);
       skippedUnsafeFileCount++;
       continue;
     }
 
-    if (
-      name ===
-      'Metadata/project_settings.config'
-    ) {
-      outZip.file(
+    if (replacementsByName.has(name)) {
+      zip.file(
         name,
-        project.u1.settingsBytes
-      );
-
-      rewrittenFileCount++;
-    } else if (
-      name ===
-        'Metadata/slice_info.config' &&
-      metadata.modifiedSliceInfo
-    ) {
-      outZip.file(
-        name,
-        metadata.modifiedSliceInfo
-      );
-
-      rewrittenFileCount++;
-    } else if (
-      name ===
-        'Metadata/model_settings.config' &&
-      metadata.modifiedModelSettings
-    ) {
-      outZip.file(
-        name,
-        metadata.modifiedModelSettings
-      );
-
-      rewrittenFileCount++;
-    } else if (
-      name ===
-        '3D/3dmodel.model' &&
-      metadata.modified3DModel
-    ) {
-      outZip.file(
-        name,
-        metadata.modified3DModel
+        replacementsByName.get(name)
       );
 
       rewrittenFileCount++;
     } else {
-      outZip.file(
-        name,
-        await entry.async('uint8array')
-      );
-
       copiedFileCount++;
     }
   }
