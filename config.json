@@ -1,7 +1,10 @@
 {
   "schema": 1,
-  "updated": "2026-12-10",
-  "downloadMethods": ["api", "menu"],
+  "updated": "2026-12-17",
+  "downloadMethods": [
+    "api",
+    "menu"
+  ],
   "api": {
     "f3mfPath": "/api/v1/design-service/instance/{instanceId}/f3mf?type=download",
     "headers": {
@@ -16,5 +19,9 @@
     "horizontalTolerance": 12,
     "verticalTolerance": 16,
     "openTimeoutMs": 2000
+  },
+  "ui": {
+    "minFilterTriggers": 2,
+    "maxFilterTriggers": 5
   }
 }

@@ -2158,6 +2158,10 @@ function createButtonIconSvg(state) {
       verticalTolerance: 16,
       openTimeoutMs: 2000,
     },
+    ui: {
+      minFilterTriggers: 2,
+      maxFilterTriggers: 5,
+    },
   };
 
   // var (not let) so early callers never hit the temporal dead zone.
@@ -2184,6 +2188,10 @@ function createButtonIconSvg(state) {
         ...TP_DEFAULT_REMOTE_CONFIG.dropdown,
         ...(remote.dropdown && typeof remote.dropdown === 'object' ? remote.dropdown : {}),
       },
+      ui: {
+        ...TP_DEFAULT_REMOTE_CONFIG.ui,
+        ...(remote.ui && typeof remote.ui === 'object' ? remote.ui : {}),
+      },
     };
   }
 
@@ -2209,6 +2217,20 @@ function createButtonIconSvg(state) {
       Number(
         (typeof tpRemoteConfig === 'object' && tpRemoteConfig)
           ? tpRemoteConfig?.dropdown?.[name]
+          : undefined
+      );
+    return Number.isFinite(value) && value > 0
+      ? value
+      : fallback;
+  }
+
+  function tpUiSetting(name) {
+    const fallback =
+      { minFilterTriggers: 2, maxFilterTriggers: 5 }[name];
+    const value =
+      Number(
+        (typeof tpRemoteConfig === 'object' && tpRemoteConfig)
+          ? tpRemoteConfig?.ui?.[name]
           : undefined
       );
     return Number.isFinite(value) && value > 0
@@ -5406,12 +5428,21 @@ function createButtonIconSvg(state) {
       const triggers =
         getU1NativeFilterTriggers(container);
 
-      if (triggers.length !== 2) {
+      // MakerWorld's filter row holds the printer filter first and the
+      // colour filter last; extra filters (e.g. "General, Parts…", added in
+      // Dec 2026) may sit in between, so accept 2 to 5 triggers.
+      if (
+        triggers.length < tpUiSetting('minFilterTriggers') ||
+        triggers.length > tpUiSetting('maxFilterTriggers')
+      ) {
         continue;
       }
 
-      const [printerTrigger, colorTrigger] =
-        triggers;
+      const printerTrigger =
+        triggers[0];
+
+      const colorTrigger =
+        triggers[triggers.length - 1];
 
       if (
         !printerTrigger.querySelector('span') ||
