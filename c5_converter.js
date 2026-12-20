@@ -1097,6 +1097,7 @@ function c5ComputeItemDeltas(parsed, modelSettings, boundsMap, sourceBed, spec, 
   const cols = Math.max(Math.ceil(Math.sqrt(groups.length)), 1);
   const used = new Set();
   const deltas = new Map();
+  const plateLayout = [];
   let didRecenter = false;
 
   const tSpacingX = spec.plate_spacing_mm;
@@ -1153,8 +1154,9 @@ function c5ComputeItemDeltas(parsed, modelSettings, boundsMap, sourceBed, spec, 
       dy = row * (tSpacingY - spacingY);
     }
     for (const [oid, idx] of group) deltas.set(`${oid}\u0000${idx}`, [dx, dy]);
+    plateLayout.push({ group, offX: col * tSpacingX, offY: row * tSpacingY });
   }
-  return { deltas, didRecenter };
+  return { deltas, didRecenter, plateLayout };
 }
 
 function c5Rewrite3dModel(xml, deltas) {
@@ -1216,6 +1218,92 @@ function c5RewriteModelSettings(xml, enableSupport, slotCount) {
     });
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Prime tower placement (Orca targets only)
+// Bambu projects keep the tower position for a 256 mm bed; Orca otherwise
+// falls back to its default (15, 220), which is off the plate on 220 mm beds.
+// Place it inside the target bed, clear of the objects of each plate.
+// ---------------------------------------------------------------------------
+
+function c5Num(config, key, fallback) {
+  const v = c5ParseF64(c5ValueAsString(config[key]) ?? '');
+  return Number.isFinite(v) ? v : fallback;
+}
+
+function c5EstimateTowerDepth(config, width, filamentCount) {
+  const layer = Math.max(c5Num(config, 'layer_height', 0.2), 0.05);
+  const prime = c5Num(config, 'prime_volume', 45);
+  const flushes = c5ExtractStringList(config, 'flush_volumes_matrix')
+    .map(c5ParseF64).filter(v => Number.isFinite(v) && v > 0);
+  const flush = flushes.length ? flushes.reduce((a, b) => a + b, 0) / flushes.length : 140;
+  const changes = Math.min(Math.max(filamentCount - 1, 1), 2);
+  const rawBrim = c5Num(config, 'prime_tower_brim_width', 3);
+  const brim = rawBrim < 0 ? 5 : rawBrim; // -1 = automatic brim
+  const depth = (changes * (flush + prime)) / (layer * width);
+  return Math.min(Math.max(depth, 10), 90) + 2 * brim + 3;
+}
+
+function c5PlaceWipeTowers(config, plateLayout, boundsMap, deltas, filamentCount) {
+  const enabled = (c5ValueAsString(config.enable_prime_tower) || '').trim();
+  if (!(enabled === '1' || enabled.toLowerCase() === 'true') || filamentCount < 2) return null;
+  const bed = c5ParseBedBounds(config);
+  // Orca draws the tower wider than prime_tower_width (rib walls + brim),
+  // so keep a generous margin from the bed edges.
+  const margin = 10;
+  const gap = 4;
+  const baseWidth = c5Num(config, 'prime_tower_width', 60);
+  const widths = [baseWidth, 50, 40, 35, 30].filter((w, i, a) => w <= baseWidth && a.indexOf(w) === i);
+  const xs = [], ys = [];
+  let chosenWidth = baseWidth;
+  let clashes = 0;
+
+  const placements = plateLayout.map(({ group, offX, offY }) => {
+    const boxes = [];
+    for (const [oid, idx] of group) {
+      const b = boundsMap.get(`${oid}\u0000${idx}`);
+      const d = deltas.get(`${oid}\u0000${idx}`) || [0, 0];
+      if (!b) continue;
+      boxes.push([b[0][0] + d[0] - offX - gap, b[0][1] + d[1] - offY - gap,
+                  b[1][0] + d[0] - offX + gap, b[1][1] + d[1] - offY + gap]);
+    }
+    const overlap = (x, y, w, h) => boxes.reduce((sum, b) => {
+      const ox = Math.min(x + w, b[2]) - Math.max(x, b[0]);
+      const oy = Math.min(y + h, b[3]) - Math.max(y, b[1]);
+      return sum + (ox > 0 && oy > 0 ? ox * oy : 0);
+    }, 0);
+    let best = null;
+    for (const w of widths) {
+      const h = c5EstimateTowerDepth(config, w, filamentCount);
+      const x0 = bed.minX + margin, x1 = bed.maxX - margin - w;
+      const y0 = bed.minY + margin, y1 = bed.maxY - margin - h;
+      if (x1 < x0 || y1 < y0) continue;
+      for (let y = y1; y >= y0 - 1e-6; y -= 2.5) {
+        for (let x = x1; x >= x0 - 1e-6; x -= 2.5) {
+          const o = overlap(x, y, w, h);
+          // Prefer no overlap, then the widest tower, then back-right.
+          if (!best || o < best.o - 1e-6) best = { x, y, w, o };
+          if (best.o === 0) break;
+        }
+        if (best && best.o === 0) break;
+      }
+      if (best && best.o === 0) break;
+    }
+    return best;
+  });
+
+  if (!placements.length || placements.some(p => !p)) return null;
+  chosenWidth = Math.min(...placements.map(p => p.w));
+  for (const p of placements) {
+    xs.push(p.x.toFixed(3));
+    ys.push(p.y.toFixed(3));
+    if (p.o > 0) clashes++;
+  }
+  config.wipe_tower_x = xs;
+  config.wipe_tower_y = ys;
+  if (chosenWidth !== baseWidth) config.prime_tower_width = String(chosenWidth);
+  return { width: chosenWidth, clashes };
 }
 
 // ---------------------------------------------------------------------------
@@ -1286,9 +1374,20 @@ async function c5ConvertBuffer(inputBuffer, options, profiles) {
   const transformed = c5TransformProjectSettings(sourceConfig, opts, profiles);
 
   const boundsMap = await c5ComputeInstanceWorldBounds(zip, nameMap, parsed, modelSettings);
-  const { deltas, didRecenter } = c5ComputeItemDeltas(
+  const { deltas, didRecenter, plateLayout } = c5ComputeItemDeltas(
     parsed, modelSettings, boundsMap, sourceBed, bundle.spec, opts.recenterIfDifferentBed
   );
+  if (bundle.spec.slicer_version === 'orca') {
+    const tower = c5PlaceWipeTowers(
+      transformed.config, plateLayout, boundsMap, deltas, transformed.filamentCountFinal
+    );
+    if (tower && tower.clashes) {
+      transformed.warnings.push(
+        'A torre de limpeza não coube livre na mesa em ' + tower.clashes +
+        ' placa(s); confira a posição dela no fatiador.'
+      );
+    }
+  }
 
   const replacements = new Map();
   replacements.set('Metadata/project_settings.config', JSON.stringify(transformed.config, null, 2));
