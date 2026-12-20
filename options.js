@@ -69,20 +69,64 @@ function storageSet(value) {
   });
 }
 
+function vendorOf(p) {
+  return p.vendor || 'Outras';
+}
+
+function vendors() {
+  return [...new Set(FFC5_PRINTERS.map(vendorOf))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+function plural(n, one, many) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
 function updatePrinterCount() {
-  const help = document.querySelector('label[for="targetPrinterId"] .row-help');
-  if (help) help.textContent = `${FFC5_PRINTERS.length} modelos`;
+  const total = document.getElementById('printerTotal');
+  if (total) {
+    total.textContent =
+      `${plural(vendors().length, 'marca', 'marcas')} · ${plural(FFC5_PRINTERS.length, 'modelo', 'modelos')}`;
+  }
+  const vendor = document.getElementById('printerVendor').value;
+  const count = document.getElementById('printerCount');
+  if (count) {
+    count.textContent = plural(FFC5_PRINTERS.filter(p => vendorOf(p) === vendor).length, 'modelo', 'modelos');
+  }
+}
+
+function fillVendors() {
+  const sel = document.getElementById('printerVendor');
+  sel.innerHTML = '';
+  for (const v of vendors()) {
+    const o = document.createElement('option');
+    o.value = v;
+    o.textContent = v;
+    sel.appendChild(o);
+  }
+}
+
+// Models of the chosen brand, without repeating the brand name.
+function fillModels(vendor, preferredId) {
+  const sel = document.getElementById('targetPrinterId');
+  const list = FFC5_PRINTERS.filter(p => vendorOf(p) === vendor);
+  sel.innerHTML = '';
+  for (const p of list) {
+    const o = document.createElement('option');
+    o.value = p.id;
+    const label = String(p.label);
+    o.textContent = label.toLowerCase().startsWith(vendor.toLowerCase() + ' ')
+      ? label.slice(vendor.length + 1)
+      : label;
+    o.dataset.engine = p.engine;
+    sel.appendChild(o);
+  }
+  sel.value = list.some(p => p.id === preferredId) ? preferredId : (list[0]?.id || '');
+  updatePrinterCount();
 }
 
 function selectedPrinter() {
   const id = document.getElementById('targetPrinterId').value;
   return FFC5_PRINTERS.find(x => x.id === id) || FFC5_PRINTERS[0];
-}
-
-function printerOptionText(p) {
-  // Flashforge labels predate the brand prefix ("Creator 5"); Orca labels carry it.
-  if (p.engine === 'bridge') return `Flashforge ${p.label}`;
-  return p.label;
 }
 
 // Only the nozzles this printer has official profiles for.
@@ -109,27 +153,15 @@ function toggleSections() {
 }
 
 async function load() {
-  const sel = document.getElementById('targetPrinterId');
-  const groups = new Map();
-  for (const p of FFC5_PRINTERS) {
-    const vendor = p.vendor || 'Outras';
-    if (!groups.has(vendor)) {
-      const g = document.createElement('optgroup');
-      g.label = vendor;
-      groups.set(vendor, g);
-      sel.appendChild(g);
-    }
-    const o = document.createElement('option');
-    o.value = p.id;
-    o.textContent = printerOptionText(p);
-    o.dataset.engine = p.engine;
-    groups.get(vendor).appendChild(o);
-  }
   const data = await storageGet();
   const settings = { ...OPT_DEFAULTS, ...(data?.[KEY] || {}) };
   if (settings.filamentBrand === 'flashforge') settings.filamentBrand = 'vendor';
+  const saved = FFC5_PRINTERS.find(p => p.id === settings.targetPrinterId) || FFC5_PRINTERS[0];
+  fillVendors();
+  document.getElementById('printerVendor').value = vendorOf(saved);
+  fillModels(vendorOf(saved), saved.id);
   for (const f of FIELDS) {
-    if (f === 'nozzleDiameter') continue;
+    if (f === 'nozzleDiameter' || f === 'targetPrinterId') continue;
     const el = document.getElementById(f);
     if (el.type === 'checkbox') el.checked = !!settings[f];
     else el.value = settings[f];
@@ -161,6 +193,11 @@ function showSaved() {
 document.addEventListener('DOMContentLoaded', () => {
   load();
   loadU1();
+  document.getElementById('printerVendor').addEventListener('change', event => {
+    fillModels(event.target.value, null);
+    fillNozzles(document.getElementById('nozzleDiameter').value);
+    save();
+  });
   document.getElementById('targetPrinterId').addEventListener('change', () => {
     fillNozzles(document.getElementById('nozzleDiameter').value);
   });
