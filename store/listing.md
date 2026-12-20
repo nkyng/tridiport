@@ -29,7 +29,7 @@ O que a conversão faz:
 
 Privacidade: a conversão acontece no seu computador. Nenhum arquivo é enviado para servidor, e não há conta, anúncios ou limite de uso.
 
-Extensão gratuita e de código aberto, feita pela Tridimenta, de Viçosa-MG. Confira sempre o projeto no fatiador antes de imprimir.
+Extensão gratuita e de código aberto, feita pela Tridimenta. Confira sempre o projeto no fatiador antes de imprimir.
 
 > Nota: rejeitada duas vezes como "spam de palavra-chave" (Yellow Argon): em 2026-12-07 pela lista de impressoras e em 2026-12-19 pela lista de marcas ("Bambu Lab, Creality, Anycubic, Elegoo, Flashforge e Snapmaker"). Não liste marcas nem modelos no resumo nem na descrição; a lista fica na página de opções e no README.
 

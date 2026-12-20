@@ -1,12 +1,12 @@
 name: Publicar na Chrome Web Store
 
-# Roda quando a versão do manifest.json muda na branch main (ou uma tag v*
-# é enviada), ou manualmente em Actions → "Publicar na Chrome Web Store" → Run workflow.
+# Roda quando o manifest.json muda na branch main, ou manualmente em
+# Actions → "Publicar na Chrome Web Store" → Run workflow. Tags e releases do
+# GitHub não publicam: são só a vitrine das versões.
 on:
   push:
     branches: [main]
     paths: ['manifest.json']
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       submit:
