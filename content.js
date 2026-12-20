@@ -1736,7 +1736,7 @@ function createButtonIconSvg(state) {
         ).replace(/\.3mf$/i, '');
 
       const outName =
-        baseName.replace(/[-_](U1|CREATOR5|CREATOR5PRO|AD5X|AD5M|AD5MPRO)$/i, '') +
+        baseName.replace(FFC5_FILE_SUFFIX_RE, '') +
         (convertForSelectedPrinter.lastSuffix || '_CREATOR5') +
         '.3mf';
 

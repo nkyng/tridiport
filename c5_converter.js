@@ -256,6 +256,33 @@ function c5LoadProfiles() {
   return c5ProfilesPromise;
 }
 
+const c5OrcaBundleCache = new Map();
+
+function c5LoadOrcaBundle(printerId) {
+  if (!c5OrcaBundleCache.has(printerId)) {
+    const promise = fetch(chrome.runtime.getURL(`assets/orca/${printerId}.json`))
+      .then(r => {
+        if (!r.ok) throw new Error(`Could not load profiles for ${printerId} (${r.status})`);
+        return r.json();
+      })
+      .catch(err => {
+        c5OrcaBundleCache.delete(printerId);
+        throw err;
+      });
+    c5OrcaBundleCache.set(printerId, promise);
+  }
+  return c5OrcaBundleCache.get(printerId);
+}
+
+// Profiles object for one printer: Flashforge bundles live in one file
+// (assets/c5/profiles.json); Orca-built bundles are one file per printer.
+async function c5LoadProfilesFor(printer) {
+  if (printer.engine === 'orca') {
+    return { [printer.id]: await c5LoadOrcaBundle(printer.id) };
+  }
+  return c5LoadProfiles();
+}
+
 function c5GetBundle(profiles, printerId) {
   const b = profiles[printerId];
   if (!b) throw new Error(`Printer profile not found: ${printerId}`);
@@ -320,14 +347,27 @@ function c5PickBestFilamentMatch(candidates, pool) {
   return null;
 }
 
-function c5BrandOf(f) {
-  return String(f.brand).toLowerCase() === 'flashforge' ? 'flashforge' : 'generic';
+// "vendor" = filament profiles made by the printer's own brand (the option was
+// called "flashforge" before other brands existed; both values mean the same).
+function c5BrandPreference(filamentBrand) {
+  return filamentBrand === 'generic' ? 'generic' : 'vendor';
 }
 
-function c5ResolveFilamentProfile(bundle, nozzle, brand, materialType, sourceProfileName) {
-  const candidates = c5NormalizeMaterialCandidates(materialType, sourceProfileName, brand);
+function c5BundleVendor(bundle) {
+  return String(bundle?.spec?.vendor || 'Flashforge');
+}
+
+function c5BrandOf(f, vendor) {
+  return String(f.brand).toLowerCase() === String(vendor).toLowerCase() ? 'vendor' : 'generic';
+}
+
+function c5ResolveFilamentProfile(bundle, nozzle, filamentBrand, materialType, sourceProfileName) {
+  const vendor = c5BundleVendor(bundle);
+  const brand = c5BrandPreference(filamentBrand);
+  const nameHints = brand === 'vendor' && vendor.toLowerCase() === 'flashforge' ? 'flashforge' : 'generic';
+  const candidates = c5NormalizeMaterialCandidates(materialType, sourceProfileName, nameHints);
   const all = bundle.filaments;
-  const byBrand = all.filter(f => c5BrandOf(f) === brand);
+  const byBrand = all.filter(f => c5BrandOf(f, vendor) === brand);
   const byBrandNozzle = byBrand.filter(f => f.nozzles.includes(nozzle));
   const byNozzle = all.filter(f => f.nozzles.includes(nozzle));
 
@@ -1281,7 +1321,9 @@ async function convertToCreator5(inputBuffer, opts = {}) {
   };
   stage('convert-creator5', 'startStage');
   const userOptions = opts.ffc5Settings || await c5ReadUserOptions();
-  const profiles = await c5LoadProfiles();
+  const profiles = await c5LoadProfilesFor(
+    opts.ffc5Printer || { engine: 'bridge', id: userOptions.targetPrinterId }
+  );
   const result = await c5ConvertBuffer(inputBuffer, userOptions, profiles);
   try { diagnostics?.setMetadata?.({ creator5: result.report }); } catch (_) { /* optional */ }
   stage('convert-creator5', 'completeStage');
@@ -1300,14 +1342,26 @@ async function convertToCreator5(inputBuffer, opts = {}) {
 // filament profiles as a new bundle in profiles.json and one entry here.
 // ---------------------------------------------------------------------------
 
+const FF_NOZZLES = ['0.25', '0.4', '0.6', '0.8'];
+
 const FFC5_PRINTERS = [
-  { id: 'creator5', label: 'Creator 5', engine: 'bridge', profileId: 'creator5' },
-  { id: 'creator5_pro', label: 'Creator 5 Pro', engine: 'bridge', profileId: 'creator5_pro' },
-  { id: 'ad5x', label: 'AD5X', engine: 'bridge', profileId: 'ad5x' },
-  { id: 'ad5m', label: 'AD5M', engine: 'bridge', profileId: 'ad5m' },
-  { id: 'ad5m_pro', label: 'AD5M Pro', engine: 'bridge', profileId: 'ad5m_pro' },
-  { id: 'snapmaker_u1', label: 'Snapmaker U1', engine: 'u1', fileSuffix: '-U1' },
+  { id: 'creator5', vendor: 'Flashforge', label: 'Creator 5', engine: 'bridge', profileId: 'creator5', fileSuffix: '_CREATOR5', nozzles: FF_NOZZLES },
+  { id: 'creator5_pro', vendor: 'Flashforge', label: 'Creator 5 Pro', engine: 'bridge', profileId: 'creator5_pro', fileSuffix: '_CREATOR5PRO', nozzles: FF_NOZZLES },
+  { id: 'ad5x', vendor: 'Flashforge', label: 'AD5X', engine: 'bridge', profileId: 'ad5x', fileSuffix: '_AD5X', nozzles: FF_NOZZLES },
+  { id: 'ad5m', vendor: 'Flashforge', label: 'AD5M', engine: 'bridge', profileId: 'ad5m', fileSuffix: '_AD5M', nozzles: FF_NOZZLES },
+  { id: 'ad5m_pro', vendor: 'Flashforge', label: 'AD5M Pro', engine: 'bridge', profileId: 'ad5m_pro', fileSuffix: '_AD5MPRO', nozzles: FF_NOZZLES },
+  { id: 'snapmaker_u1', vendor: 'Snapmaker', label: 'Snapmaker U1', engine: 'u1', fileSuffix: '-U1', nozzles: ['0.4'] },
+  ...(typeof ORCA_PRINTERS !== 'undefined' ? ORCA_PRINTERS : []),
 ];
+
+// Every file suffix TridiPort can add, so a re-converted file is not suffixed twice.
+const FFC5_FILE_SUFFIX_RE = new RegExp(
+  '(' + FFC5_PRINTERS
+    .map(p => String(p.fileSuffix || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .filter(Boolean)
+    .join('|') + ')$',
+  'i'
+);
 
 function ffc5FindPrinter(id) {
   return FFC5_PRINTERS.find(p => p.id === id) || FFC5_PRINTERS[0];
@@ -1377,7 +1431,18 @@ async function convertForSelectedPrinter(inputBuffer, opts = {}) {
     convertForSelectedPrinter.lastSuffix = printer.fileSuffix;
     return out;
   }
-  const out = await convertToCreator5(inputBuffer, { ...opts, ffc5Settings: { ...settings, targetPrinterId: printer.profileId } });
+  const nozzleDiameter = (printer.nozzles || []).includes(settings.nozzleDiameter)
+    ? settings.nozzleDiameter
+    : '0.4';
+  const out = await convertToCreator5(inputBuffer, {
+    ...opts,
+    ffc5Printer: printer,
+    ffc5Settings: {
+      ...settings,
+      nozzleDiameter,
+      targetPrinterId: printer.engine === 'orca' ? printer.id : printer.profileId,
+    },
+  });
   convertForSelectedPrinter.lastSuffix = convertToCreator5.lastReport.fileSuffix;
   return out;
 }
@@ -1392,5 +1457,6 @@ if (typeof module !== 'undefined' && module.exports) {
     c5FormatF64,
     C5_DEFAULT_OPTIONS,
     FFC5_PRINTERS,
+    c5ResolveFilamentProfile,
   };
 }

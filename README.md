@@ -26,6 +26,12 @@ enviado para servidor e não há limite de uso.
 | Flashforge Adventurer 5M | `Nome_AD5M.3mf` | Orca-Flashforge |
 | Flashforge Adventurer 5M Pro | `Nome_AD5MPRO.3mf` | Orca-Flashforge |
 | Snapmaker U1 | `Nome-U1.3mf` | Snapmaker Orca |
+| Creality K1, K1C, K1 Max, K1 SE | `Nome_K1C.3mf` etc. | Creality Print / OrcaSlicer |
+| Creality K2, K2 Pro, K2 Plus, Hi | `Nome_K2PLUS.3mf` etc. | Creality Print / OrcaSlicer |
+| Creality Ender-3 V3, V3 SE, V3 KE, V3 Plus | `Nome_ENDER3V3KE.3mf` etc. | Creality Print / OrcaSlicer |
+| Anycubic Kobra 3, 3 V2, 3 Max, 3 Max V2 | `Nome_KOBRA3V2.3mf` etc. | Anycubic Slicer Next / OrcaSlicer |
+| Anycubic Kobra S1, S1 Max | `Nome_KOBRAS1.3mf` etc. | Anycubic Slicer Next / OrcaSlicer |
+| Elegoo Centauri Carbon, Centauri Carbon 2 | `Nome_CC.3mf`, `Nome_CC2.3mf` | ElegooSlicer / OrcaSlicer |
 
 ## Como usar
 
@@ -71,9 +77,19 @@ A extensão lê esse arquivo (só dados, sem código) a cada 6 h. Se algo quebra
 
 ## Adicionar impressoras
 
-A lista fica em `FFC5_PRINTERS`, na seção "Printer registry" de `c5_converter.js`.
-Impressoras convertidas pelo motor do Flashforge Bridge precisam de um pacote de
-perfis (máquina, processo e filamentos) em `assets/c5/profiles.json`.
+Impressoras com perfis no OrcaSlicer (a maioria do mercado) são geradas por um script:
+
+1. Baixe o OrcaSlicer: `git clone --depth 1 https://github.com/OrcaSlicer/OrcaSlicer`
+2. Acrescente a impressora em `PRINTERS`, no início de `tools/build_orca_profiles.py`
+   (pasta da marca, `printer_model` do OrcaSlicer, nome, sufixo do arquivo, multicor).
+3. Rode:
+   `ORCA_REGISTRY=orca_printers.js python3 tools/build_orca_profiles.py OrcaSlicer/resources/profiles assets/orca`
+
+O script gera um arquivo de perfis por impressora em `assets/orca/` e a lista
+`orca_printers.js`, que a página de opções e o conversor leem.
+
+As Flashforge usam os perfis do Flashforge Bridge (`assets/c5/profiles.json`) e o
+Snapmaker U1 usa o conversor próprio; os três ficam em `FFC5_PRINTERS`, em `c5_converter.js`.
 
 ## Privacidade
 
@@ -86,7 +102,7 @@ A TridiPort não coleta, não armazena e não envia dados pessoais. Veja `PRIVAC
 - **MakerWorld to Snapmaker U1** (Dragon2203, gwmeek): integração com o MakerWorld e
   conversor do U1.
 - **bambu-to-snapmaker-u1** (thadius83): partes do conversor do U1.
-- **Orca-Flashforge / OrcaSlicer**: perfis das impressoras.
+- **Orca-Flashforge / OrcaSlicer**: perfis das impressoras (AGPL-3.0).
 
 Licenças e avisos completos em `LICENSE` e `THIRD_PARTY_NOTICES.md`.
 
