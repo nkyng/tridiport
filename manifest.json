@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TridiPort",
-  "version": "1.2.0",
-  "version_name": "1.2.0",
+  "version": "1.2.1",
+  "version_name": "1.2.1",
   "description": "Converta o 3MF do MakerWorld em 1 clique para 26 impressoras Flashforge, Creality, Anycubic, Elegoo e Snapmaker.",
   "icons": {
     "16": "assets/icons/icon16.png",

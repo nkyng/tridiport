@@ -123,8 +123,14 @@
 
     <section class="card" aria-label="Configurações">
       <div class="row">
-        <label class="row-label" for="targetPrinterId">Impressora
-          <span class="row-help">6 modelos</span></label>
+        <label class="row-label" for="printerVendor">Marca
+          <span class="row-help" id="printerTotal"></span></label>
+        <select id="printerVendor"></select>
+      </div>
+
+      <div class="row">
+        <label class="row-label" for="targetPrinterId">Modelo
+          <span class="row-help" id="printerCount"></span></label>
         <select id="targetPrinterId"></select>
       </div>
 
