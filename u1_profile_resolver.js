@@ -345,6 +345,49 @@ function resolveU1ProcessProfile(origSettings, options = {}) {
     });
   }
 
+  // TridiPort: the actual layer height wins over the profile name. A file named
+  // "0.20mm Standard" whose layer was changed to 0.12 uses the U1 0.12 profile,
+  // like the other printers; without an official U1 profile for that height the
+  // normal name-based resolution below keeps the 0.20 default.
+  const actualLayer =
+    parseFloat(String(Array.isArray(origSettings.layer_height)
+      ? origSettings.layer_height[0]
+      : origSettings.layer_height));
+  const namedLayer =
+    parseFloat(String(printSettingsCandidate?.layerHeight ?? ''));
+
+  if (
+    Number.isFinite(actualLayer) &&
+    (!Number.isFinite(namedLayer) || Math.abs(namedLayer - actualLayer) > 0.0005)
+  ) {
+    const byActualLayer =
+      getU1ProcessLayerFallback(
+        { layerHeight: actualLayer.toFixed(2) },
+        targetNozzleDiameter
+      );
+
+    if (byActualLayer) {
+      return withTargetNozzle({
+        mode,
+        profileId: byActualLayer.id,
+
+        source_print_settings_id: String(origSettings.print_settings_id || ''),
+        source_default_print_profile: String(origSettings.default_print_profile || ''),
+
+        print_settings_candidate: printSettingsCandidate,
+        default_profile_candidate: defaultProfileCandidate,
+
+        selected_source_profile: printSettingsCandidate?.original || '',
+        resolved_u1_profile: byActualLayer.resolvedLabel,
+        source_base: printSettingsCandidate?.sourceBase || '',
+        mapped_base: byActualLayer.mappedBase,
+
+        layer_fallback: true,
+        selection_reason: 'layer_height',
+      });
+    }
+  }
+
   if (printSettingsCandidate?.knownMapping) {
     return withTargetNozzle({
       mode,

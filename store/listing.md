@@ -5,7 +5,7 @@ Textos para colar no painel do desenvolvedor (Store listing / Privacy).
 ## Item
 
 - **Nome:** TridiPort
-- **Resumo (até 132 caracteres):** Converta o 3MF do MakerWorld em 1 clique para 26 impressoras Flashforge, Creality, Anycubic, Elegoo e Snapmaker.
+- **Resumo (até 132 caracteres):** Converta 3MF do MakerWorld ou de qualquer site para 35 impressoras Bambu Lab, Creality, Anycubic, Elegoo, Flashforge e Snapmaker.
 - **Categoria:** Ferramentas (Tools)
 - **Idioma:** Português (Brasil)
 - **Site:** https://tridimenta.com.br
@@ -17,7 +17,9 @@ TridiPort leva o arquivo do MakerWorld direto para a sua impressora 3D.
 
 Na página de um modelo, a extensão adiciona o botão da sua impressora ao lado do filtro de impressoras. Escolha o perfil de impressão e clique em "Converter para…": o projeto 3MF é baixado já ajustado, pronto para abrir no fatiador.
 
-Funciona com 26 impressoras das marcas Flashforge, Creality, Anycubic, Elegoo e Snapmaker, entre elas as linhas K1, K2, Kobra 3 e Centauri Carbon. A lista completa fica na página de opções.
+Funciona com 35 impressoras das marcas Bambu Lab, Creality, Anycubic, Elegoo, Flashforge e Snapmaker, entre elas as linhas A1, P1S, K1, K2, Kobra 3 e Centauri Carbon. A lista completa fica na página de opções.
+
+Também converte arquivos baixados de outros sites: na página de opções, solte o 3MF e receba a versão para a sua impressora.
 
 O que a conversão faz:
 • Aplica os perfis oficiais de máquina, processo e filamento da impressora escolhida

@@ -46,6 +46,16 @@ PRINTERS = {
     # Elegoo
     'elegoo_cc':  ('Elegoo', 'Elegoo Centauri Carbon', 'Elegoo Centauri Carbon', '_CC', True),
     'elegoo_cc2': ('Elegoo', 'Elegoo Centauri Carbon 2', 'Elegoo Centauri Carbon 2', '_CC2', True),
+    # Bambu Lab (single-nozzle models; folder "BBL", vendor shown as "Bambu Lab")
+    'bambu_a1':      ('BBL', 'Bambu Lab A1', 'Bambu Lab A1', '_A1', True, 'Bambu Lab'),
+    'bambu_a1_mini': ('BBL', 'Bambu Lab A1 mini', 'Bambu Lab A1 mini', '_A1MINI', True, 'Bambu Lab'),
+    'bambu_a2l':     ('BBL', 'Bambu Lab A2L', 'Bambu Lab A2L', '_A2L', True, 'Bambu Lab'),
+    'bambu_p1p':     ('BBL', 'Bambu Lab P1P', 'Bambu Lab P1P', '_P1P', True, 'Bambu Lab'),
+    'bambu_p1s':     ('BBL', 'Bambu Lab P1S', 'Bambu Lab P1S', '_P1S', True, 'Bambu Lab'),
+    'bambu_p2s':     ('BBL', 'Bambu Lab P2S', 'Bambu Lab P2S', '_P2S', True, 'Bambu Lab'),
+    'bambu_x1c':     ('BBL', 'Bambu Lab X1 Carbon', 'Bambu Lab X1 Carbon', '_X1C', True, 'Bambu Lab'),
+    'bambu_x1e':     ('BBL', 'Bambu Lab X1E', 'Bambu Lab X1E', '_X1E', True, 'Bambu Lab'),
+    'bambu_h2s':     ('BBL', 'Bambu Lab H2S', 'Bambu Lab H2S', '_H2S', True, 'Bambu Lab'),
     # Validation only (already shipped from Flashforge Bridge)
     '_check_ad5x': ('Flashforge', 'Flashforge AD5X', 'Flashforge AD5X', '_AD5X', True),
 }
@@ -108,7 +118,8 @@ def bed_of(machine):
 
 
 def build_bundle(index, printer_id, conf):
-    vendor, model, label, suffix, multi = conf
+    vendor, model, label, suffix, multi = conf[:5]
+    vendor_name = conf[5] if len(conf) > 5 else vendor
     machines = {}
     machine_names = {}
     for (ptype, name), data in index.items():
@@ -161,9 +172,13 @@ def build_bundle(index, printer_id, conf):
             continue
         settings = strip_meta(r)
         settings['filament_settings_id'] = [name]
+        brand = first(settings.get('filament_vendor')) or 'Generic'
+        # The converter only picks the printer brand's or generic filaments.
+        if str(brand).lower() not in (vendor_name.lower(), 'generic'):
+            continue
         filaments.append({
             'id': name,
-            'brand': first(settings.get('filament_vendor')) or 'Generic',
+            'brand': brand,
             'material_type': first(settings.get('filament_type')) or 'PLA',
             'setting_id': data.get('setting_id') or r.get('setting_id') or '',
             'nozzles': nozzles,
@@ -179,7 +194,7 @@ def build_bundle(index, printer_id, conf):
     spec = {
         'printer_id': printer_id,
         'printer_name': label,
-        'vendor': vendor,
+        'vendor': vendor_name,
         'file_suffix': suffix,
         'bed_width': w, 'bed_depth': d,
         'bed_height': float(first(m04.get('printable_height', '250'))),
@@ -232,7 +247,7 @@ def main():
             json.dump(bundle, fh, ensure_ascii=False, separators=(',', ':'))
         spec = bundle['spec']
         entries.append({
-            'id': pid, 'vendor': conf[0], 'label': conf[2], 'engine': 'orca',
+            'id': pid, 'vendor': spec['vendor'], 'label': conf[2], 'engine': 'orca',
             'fileSuffix': conf[3], 'nozzles': bundle['nozzles'],
             'multiColor': spec['supports_multi_color_hardware'],
         })

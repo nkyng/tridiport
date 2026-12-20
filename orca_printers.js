@@ -22,5 +22,14 @@ const ORCA_PRINTERS = Object.freeze([
   {"id": "anycubic_kobra_s1_max", "vendor": "Anycubic", "label": "Anycubic Kobra S1 Max", "engine": "orca", "fileSuffix": "_KOBRAS1MAX", "nozzles": ["0.25", "0.4", "0.6", "0.8"], "multiColor": true},
   {"id": "elegoo_cc", "vendor": "Elegoo", "label": "Elegoo Centauri Carbon", "engine": "orca", "fileSuffix": "_CC", "nozzles": ["0.2", "0.4", "0.6", "0.8"], "multiColor": true},
   {"id": "elegoo_cc2", "vendor": "Elegoo", "label": "Elegoo Centauri Carbon 2", "engine": "orca", "fileSuffix": "_CC2", "nozzles": ["0.2", "0.4", "0.6", "0.8"], "multiColor": true},
+  {"id": "bambu_a1", "vendor": "Bambu Lab", "label": "Bambu Lab A1", "engine": "orca", "fileSuffix": "_A1", "nozzles": ["0.2", "0.4", "0.6", "0.8"], "multiColor": true},
+  {"id": "bambu_a1_mini", "vendor": "Bambu Lab", "label": "Bambu Lab A1 mini", "engine": "orca", "fileSuffix": "_A1MINI", "nozzles": ["0.2", "0.4", "0.6", "0.8"], "multiColor": true},
+  {"id": "bambu_a2l", "vendor": "Bambu Lab", "label": "Bambu Lab A2L", "engine": "orca", "fileSuffix": "_A2L", "nozzles": ["0.2", "0.4", "0.6", "0.8"], "multiColor": true},
+  {"id": "bambu_p1p", "vendor": "Bambu Lab", "label": "Bambu Lab P1P", "engine": "orca", "fileSuffix": "_P1P", "nozzles": ["0.2", "0.4", "0.6", "0.8"], "multiColor": true},
+  {"id": "bambu_p1s", "vendor": "Bambu Lab", "label": "Bambu Lab P1S", "engine": "orca", "fileSuffix": "_P1S", "nozzles": ["0.2", "0.4", "0.6", "0.8"], "multiColor": true},
+  {"id": "bambu_p2s", "vendor": "Bambu Lab", "label": "Bambu Lab P2S", "engine": "orca", "fileSuffix": "_P2S", "nozzles": ["0.2", "0.4", "0.6", "0.8"], "multiColor": true},
+  {"id": "bambu_x1c", "vendor": "Bambu Lab", "label": "Bambu Lab X1 Carbon", "engine": "orca", "fileSuffix": "_X1C", "nozzles": ["0.2", "0.4", "0.6", "0.8"], "multiColor": true},
+  {"id": "bambu_x1e", "vendor": "Bambu Lab", "label": "Bambu Lab X1E", "engine": "orca", "fileSuffix": "_X1E", "nozzles": ["0.2", "0.4", "0.6", "0.8"], "multiColor": true},
+  {"id": "bambu_h2s", "vendor": "Bambu Lab", "label": "Bambu Lab H2S", "engine": "orca", "fileSuffix": "_H2S", "nozzles": ["0.2", "0.4", "0.6", "0.8"], "multiColor": true},
 ]);
 if (typeof module !== 'undefined' && module.exports) module.exports = { ORCA_PRINTERS };

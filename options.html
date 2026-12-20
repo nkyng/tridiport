@@ -110,6 +110,22 @@
       .row { flex-direction: column; align-items: stretch; }
       select { width: 100%; }
     }
+
+    .dropzone {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-2);
+      min-height: 150px; padding: var(--s-5); border: 1.5px dashed var(--n-600); border-radius: var(--r-lg);
+      background: var(--surface); text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+    }
+    .dropzone:hover, .dropzone:focus-visible, .dropzone.is-over { border-color: var(--coral); background: rgba(255, 92, 57, .06); outline: none; }
+    .dropzone strong { font-weight: 600; font-size: 16px; }
+    .dropzone span { color: var(--muted); font-size: 14px; }
+    .dropzone.is-busy { cursor: progress; opacity: .8; }
+    .convert-result { margin-top: var(--s-3); font-size: 14px; color: var(--muted); min-height: 21px; }
+    .convert-result.is-ok { color: var(--success); }
+    .convert-result.is-error { color: #E5484D; }
+    .convert-result a { color: var(--coral); font-weight: 600; }
+    .section-title { margin: var(--s-6) 0 var(--s-2); font-size: 20px; font-weight: 600; line-height: 1.25; }
+    .section-lead { margin: 0 0 var(--s-4); color: var(--muted); font-size: 14px; }
   </style>
 </head>
 <body>
@@ -203,6 +219,16 @@
       </div>
     </section>
 
+    <h2 class="section-title" id="convertTitle">Converter um arquivo</h2>
+    <p class="section-lead">Baixou um 3MF de outro site (Printables, Thingiverse, Cults…)? Solte aqui
+      para gerar a versão da impressora escolhida acima. Tudo acontece no seu computador.</p>
+    <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-labelledby="convertTitle">
+      <strong>Solte o arquivo 3MF aqui</strong>
+      <span>ou clique para escolher</span>
+      <input type="file" id="fileInput" accept=".3mf" hidden>
+    </div>
+    <div class="convert-result" id="convertResult" role="status"></div>
+
     <ol class="steps">
       <li>Abra um modelo no MakerWorld e escolha o perfil de impressão.</li>
       <li>Clique no botão da sua impressora, ao lado de "Todas as impressoras".</li>
@@ -216,8 +242,22 @@
 
   <div class="status" id="status" role="status">Salvo</div>
 
+  <script src="lib/jszip.min.js"></script>
+  <script src="u1_custom_printer_profiles.js"></script>
+  <script src="u1_filament_merge.js"></script>
+  <script src="u1_project_merge.js"></script>
+  <script src="u1_profile_resolver.js"></script>
+  <script src="u1_compatibility.js"></script>
+  <script src="u1_model_parser.js"></script>
+  <script src="u1_bambu_parser.js"></script>
+  <script src="u1_project_parser.js"></script>
+  <script src="u1_project_builder.js"></script>
+  <script src="u1_3mf_metadata.js"></script>
+  <script src="u1_project_report.js"></script>
+  <script src="converter.js"></script>
   <script src="orca_printers.js"></script>
   <script src="c5_converter.js"></script>
   <script src="options.js"></script>
+  <script src="convert_page.js"></script>
 </body>
 </html>
