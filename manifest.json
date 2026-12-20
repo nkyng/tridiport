@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "TridiPort",
-  "version": "1.1.3",
-  "version_name": "1.1.3",
-  "description": "Do MakerWorld para a sua impressora: escolha Creator 5, AD5X, AD5M ou Snapmaker U1 e converta o 3MF em 1 clique, no seu computador.",
+  "version": "1.2.0",
+  "version_name": "1.2.0",
+  "description": "Converta o 3MF do MakerWorld em 1 clique para 26 impressoras Flashforge, Creality, Anycubic, Elegoo e Snapmaker.",
   "icons": {
     "16": "assets/icons/icon16.png",
     "32": "assets/icons/icon32.png",
@@ -52,6 +52,7 @@
         "u1_3mf_metadata.js",
         "u1_project_report.js",
         "converter.js",
+        "orca_printers.js",
         "c5_converter.js",
         "u1_error_report.js",
         "u1_download_settings.js",
@@ -68,6 +69,7 @@
         "assets/profiles/*",
         "injected.js",
         "assets/c5/*",
+        "assets/orca/*",
         "assets/brand/*"
       ],
       "matches": [

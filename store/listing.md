@@ -5,7 +5,7 @@ Textos para colar no painel do desenvolvedor (Store listing / Privacy).
 ## Item
 
 - **Nome:** TridiPort
-- **Resumo (até 132 caracteres):** Do MakerWorld para a sua impressora: escolha Creator 5, AD5X, AD5M ou Snapmaker U1 e converta o 3MF em 1 clique, no seu computador.
+- **Resumo (até 132 caracteres):** Converta o 3MF do MakerWorld em 1 clique para 26 impressoras Flashforge, Creality, Anycubic, Elegoo e Snapmaker.
 - **Categoria:** Ferramentas (Tools)
 - **Idioma:** Português (Brasil)
 - **Site:** https://tridimenta.com.br
@@ -17,7 +17,7 @@ TridiPort leva o arquivo do MakerWorld direto para a sua impressora 3D.
 
 Na página de um modelo, a extensão adiciona o botão da sua impressora ao lado do filtro de impressoras. Escolha o perfil de impressão e clique em "Converter para…": o projeto 3MF é baixado já ajustado, pronto para abrir no fatiador.
 
-Funciona com as impressoras Flashforge da linha Creator 5, AD5X e Adventurer 5M, e com a Snapmaker U1.
+Funciona com 26 impressoras das marcas Flashforge, Creality, Anycubic, Elegoo e Snapmaker, entre elas as linhas K1, K2, Kobra 3 e Centauri Carbon. A lista completa fica na página de opções.
 
 O que a conversão faz:
 • Aplica os perfis oficiais de máquina, processo e filamento da impressora escolhida

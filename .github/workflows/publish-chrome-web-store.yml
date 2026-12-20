@@ -55,7 +55,7 @@ jobs:
       - name: Gerar o ZIP
         run: |
           zip -qr "tridiport-${{ steps.version.outputs.version }}.zip" . \
-            -x ".git/*" ".github/*" "store/*" ".gitignore" "manifest.firefox.json"
+            -x ".git/*" ".github/*" "store/*" "tools/*" ".gitignore" "manifest.firefox.json"
           ls -la tridiport-*.zip
 
       - name: Enviar para a Chrome Web Store

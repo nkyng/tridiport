@@ -74,29 +74,67 @@ function updatePrinterCount() {
   if (help) help.textContent = `${FFC5_PRINTERS.length} modelos`;
 }
 
+function selectedPrinter() {
+  const id = document.getElementById('targetPrinterId').value;
+  return FFC5_PRINTERS.find(x => x.id === id) || FFC5_PRINTERS[0];
+}
+
+function printerOptionText(p) {
+  // Flashforge labels predate the brand prefix ("Creator 5"); Orca labels carry it.
+  if (p.engine === 'bridge') return `Flashforge ${p.label}`;
+  return p.label;
+}
+
+// Only the nozzles this printer has official profiles for.
+function fillNozzles(preferred) {
+  const sel = document.getElementById('nozzleDiameter');
+  const nozzles = selectedPrinter().nozzles || ['0.4'];
+  sel.innerHTML = '';
+  for (const n of nozzles) {
+    const o = document.createElement('option');
+    o.value = n;
+    o.textContent = `${String(n).replace('.', ',')} mm`;
+    sel.appendChild(o);
+  }
+  sel.value = nozzles.includes(preferred) ? preferred : (nozzles.includes('0.4') ? '0.4' : nozzles[0]);
+}
+
 function toggleSections() {
-  const p = FFC5_PRINTERS.find(x => x.id === document.getElementById('targetPrinterId').value);
+  const p = selectedPrinter();
   const isU1 = p && p.engine === 'u1';
   document.getElementById('ffOnly').hidden = isU1;
   document.getElementById('u1Only').hidden = !isU1;
+  const vendorOption = document.getElementById('filamentVendorOption');
+  if (vendorOption) vendorOption.textContent = `Da ${p.vendor || 'marca'}`;
 }
 
 async function load() {
   const sel = document.getElementById('targetPrinterId');
+  const groups = new Map();
   for (const p of FFC5_PRINTERS) {
+    const vendor = p.vendor || 'Outras';
+    if (!groups.has(vendor)) {
+      const g = document.createElement('optgroup');
+      g.label = vendor;
+      groups.set(vendor, g);
+      sel.appendChild(g);
+    }
     const o = document.createElement('option');
     o.value = p.id;
-    o.textContent = p.engine === 'u1' ? p.label : `Flashforge ${p.label}`;
+    o.textContent = printerOptionText(p);
     o.dataset.engine = p.engine;
-    sel.appendChild(o);
+    groups.get(vendor).appendChild(o);
   }
   const data = await storageGet();
   const settings = { ...OPT_DEFAULTS, ...(data?.[KEY] || {}) };
+  if (settings.filamentBrand === 'flashforge') settings.filamentBrand = 'vendor';
   for (const f of FIELDS) {
+    if (f === 'nozzleDiameter') continue;
     const el = document.getElementById(f);
     if (el.type === 'checkbox') el.checked = !!settings[f];
     else el.value = settings[f];
   }
+  fillNozzles(settings.nozzleDiameter);
   toggleSections();
   updatePrinterCount();
 }
@@ -123,6 +161,9 @@ function showSaved() {
 document.addEventListener('DOMContentLoaded', () => {
   load();
   loadU1();
+  document.getElementById('targetPrinterId').addEventListener('change', () => {
+    fillNozzles(document.getElementById('nozzleDiameter').value);
+  });
   for (const f of FIELDS) document.getElementById(f).addEventListener('change', save);
   for (const id of [...U1_TOGGLES, 'filamentPresetMode']) {
     document.getElementById(id).addEventListener('change', saveU1);

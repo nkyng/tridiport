@@ -137,12 +137,7 @@
       <div id="ffOnly">
         <div class="row">
           <label class="row-label" for="nozzleDiameter">Bico</label>
-          <select id="nozzleDiameter">
-            <option value="0.25">0,25 mm</option>
-            <option value="0.4">0,4 mm</option>
-            <option value="0.6">0,6 mm</option>
-            <option value="0.8">0,8 mm</option>
-          </select>
+          <select id="nozzleDiameter"></select>
         </div>
         <div class="row">
           <label class="row-label" for="bedType">Mesa</label>
@@ -156,7 +151,7 @@
           <label class="row-label" for="filamentBrand">Perfis de filamento</label>
           <select id="filamentBrand">
             <option value="generic">Genéricos</option>
-            <option value="flashforge">Flashforge</option>
+            <option value="vendor" id="filamentVendorOption">Da marca da impressora</option>
           </select>
         </div>
         <div class="row">
@@ -215,6 +210,7 @@
 
   <div class="status" id="status" role="status">Salvo</div>
 
+  <script src="orca_printers.js"></script>
   <script src="c5_converter.js"></script>
   <script src="options.js"></script>
 </body>
