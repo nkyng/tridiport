@@ -324,10 +324,19 @@ const C5_VARIANT_TOKENS = [
   ' LUMINOUS', ' SPARKLE', ' LW', ' COLOR', ' TRANSPARENT',
 ];
 
-function c5PickBestFilamentMatch(candidates, pool) {
+// Extra special-material words, used only for brands other than Flashforge
+// (keeps the Flashforge output identical to Flashforge Bridge).
+const C5_EXTRA_VARIANT_TOKENS = [
+  ' AERO', ' WOOD', ' GLOW', ' MARBLE', ' TOUGH', ' DYNAMIC', ' GRADIENT',
+  ' TRANSLUCENT', ' SUPPORT', ' GALAXY', ' METALLIC', ' RAPID', ' LITE', ' FOR AMS',
+  '-ESD', ' ESD', ' 95A', ' 85A', ' 68D', ' 90A', ' HF',
+];
+
+function c5PickBestFilamentMatch(candidates, pool, extraTokens = []) {
+  const tokens = C5_VARIANT_TOKENS.concat(extraTokens);
   for (const candidate of candidates) {
     const candUpper = candidate.toUpperCase();
-    const candIsBase = !C5_VARIANT_TOKENS.some(t => candUpper.includes(t.trim()));
+    const candIsBase = !tokens.some(t => candUpper.includes(t.trim()));
     let best = null;
     let bestKey = null;
     for (const f of pool) {
@@ -335,7 +344,7 @@ function c5PickBestFilamentMatch(candidates, pool) {
         continue;
       }
       const idUpper = ` ${f.id.toUpperCase()} `;
-      const penalty = candIsBase && C5_VARIANT_TOKENS.some(t => idUpper.includes(t)) ? 100 : 0;
+      const penalty = candIsBase && tokens.some(t => idUpper.includes(t)) ? 100 : 0;
       const key = [penalty, f.id.length];
       if (!bestKey || key[0] < bestKey[0] || (key[0] === bestKey[0] && key[1] < bestKey[1])) {
         best = f;
@@ -371,13 +380,26 @@ function c5ResolveFilamentProfile(bundle, nozzle, filamentBrand, materialType, s
   const byBrandNozzle = byBrand.filter(f => f.nozzles.includes(nozzle));
   const byNozzle = all.filter(f => f.nozzles.includes(nozzle));
 
+  if (vendor.toLowerCase() !== 'flashforge') {
+    // Same filament as the source file when this printer has it
+    // (e.g. "Bambu PLA Basic @BBL H2D" -> "Bambu PLA Basic @BBL A1").
+    const baseOf = id => String(id || '').replace(/\s*@.*$/, '').trim().toUpperCase();
+    const sourceBase = baseOf(sourceProfileName);
+    if (sourceBase) {
+      const same = byBrandNozzle.find(f => baseOf(f.id) === sourceBase) ||
+        byBrand.find(f => baseOf(f.id) === sourceBase);
+      if (same) return same;
+    }
+  }
+  const extra = vendor.toLowerCase() === 'flashforge' ? [] : C5_EXTRA_VARIANT_TOKENS;
+
   const found =
-    c5PickBestFilamentMatch(candidates, byBrandNozzle) ||
-    c5PickBestFilamentMatch(candidates, byBrand) ||
-    c5PickBestFilamentMatch(candidates, byNozzle) ||
-    c5PickBestFilamentMatch(['PLA'], byBrandNozzle) ||
-    c5PickBestFilamentMatch(['PLA'], byBrand) ||
-    c5PickBestFilamentMatch(['PLA'], all);
+    c5PickBestFilamentMatch(candidates, byBrandNozzle, extra) ||
+    c5PickBestFilamentMatch(candidates, byBrand, extra) ||
+    c5PickBestFilamentMatch(candidates, byNozzle, extra) ||
+    c5PickBestFilamentMatch(['PLA'], byBrandNozzle, extra) ||
+    c5PickBestFilamentMatch(['PLA'], byBrand, extra) ||
+    c5PickBestFilamentMatch(['PLA'], all, extra);
   if (!found) throw new Error(`No filament profile for '${materialType}'`);
   return found;
 }

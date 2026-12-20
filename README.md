@@ -32,6 +32,14 @@ enviado para servidor e não há limite de uso.
 | Anycubic Kobra 3, 3 V2, 3 Max, 3 Max V2 | `Nome_KOBRA3V2.3mf` etc. | Anycubic Slicer Next / OrcaSlicer |
 | Anycubic Kobra S1, S1 Max | `Nome_KOBRAS1.3mf` etc. | Anycubic Slicer Next / OrcaSlicer |
 | Elegoo Centauri Carbon, Centauri Carbon 2 | `Nome_CC.3mf`, `Nome_CC2.3mf` | ElegooSlicer / OrcaSlicer |
+| Bambu Lab A1, A1 mini, A2L, P1P, P1S, P2S, X1 Carbon, X1E, H2S | `Nome_A1.3mf` etc. | Bambu Studio / OrcaSlicer |
+
+## Converter arquivos de outros sites
+
+Na página de opções (clique no ícone da TridiPort), solte um 3MF baixado de qualquer site
+(Printables, Thingiverse, Cults…) em **Converter um arquivo**. A extensão gera a versão para a
+impressora escolhida, no seu computador. Um 3MF sem perfil de impressão recebe o perfil
+0,20 mm Standard e PLA da impressora.
 
 ## Como usar
 
