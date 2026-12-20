@@ -5,7 +5,7 @@ Textos para colar no painel do desenvolvedor (Store listing / Privacy).
 ## Item
 
 - **Nome:** TridiPort
-- **Resumo (até 132 caracteres):** Converta 3MF do MakerWorld ou de qualquer site para 35 impressoras Bambu Lab, Creality, Anycubic, Elegoo, Flashforge e Snapmaker.
+- **Resumo (até 132 caracteres):** Converta o 3MF do MakerWorld ou de outros sites para a sua impressora 3D em 1 clique, direto no navegador.
 - **Categoria:** Ferramentas (Tools)
 - **Idioma:** Português (Brasil)
 - **Site:** https://tridimenta.com.br
@@ -17,7 +17,7 @@ TridiPort leva o arquivo do MakerWorld direto para a sua impressora 3D.
 
 Na página de um modelo, a extensão adiciona o botão da sua impressora ao lado do filtro de impressoras. Escolha o perfil de impressão e clique em "Converter para…": o projeto 3MF é baixado já ajustado, pronto para abrir no fatiador.
 
-Funciona com 35 impressoras das marcas Bambu Lab, Creality, Anycubic, Elegoo, Flashforge e Snapmaker, entre elas as linhas A1, P1S, K1, K2, Kobra 3 e Centauri Carbon. A lista completa fica na página de opções.
+Funciona com dezenas de impressoras das marcas mais usadas no Brasil. Escolha a sua na página de opções: lá está a lista completa.
 
 Também converte arquivos baixados de outros sites: na página de opções, solte o 3MF e receba a versão para a sua impressora.
 
@@ -31,7 +31,7 @@ Privacidade: a conversão acontece no seu computador. Nenhum arquivo é enviado 
 
 Extensão gratuita e de código aberto, feita pela Tridimenta, de Viçosa-MG. Confira sempre o projeto no fatiador antes de imprimir.
 
-> Nota: a primeira descrição (lista de impressoras com os fatiadores entre parênteses) foi rejeitada em 2026-12-07 como "spam de palavra-chave" (Yellow Argon). Cite cada marca/modelo uma vez, em texto corrido.
+> Nota: rejeitada duas vezes como "spam de palavra-chave" (Yellow Argon): em 2026-12-07 pela lista de impressoras e em 2026-12-19 pela lista de marcas ("Bambu Lab, Creality, Anycubic, Elegoo, Flashforge e Snapmaker"). Não liste marcas nem modelos no resumo nem na descrição; a lista fica na página de opções e no README.
 
 ## Aba Privacidade
 
