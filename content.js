@@ -368,6 +368,8 @@ function createButtonIconSvg(state) {
       grid-column: 2;
       min-width: 0;
       text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .ffc5-convert-button__icon svg { grid-area: 1 / 1; width: 20px; height: 20px; }
     .ffc5-convert-button__icon-loading,

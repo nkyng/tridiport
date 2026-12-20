@@ -10,6 +10,10 @@ format used by c5_converter.js:
 
 Usage:
   python3 tools/build_orca_profiles.py <orca/resources/profiles> <out_dir> [printer_id ...]
+
+Creality printers are built from Creality Print's own profiles when
+CREALITYPRINT_PROFILES points to CrealityPrint/resources/profiles (AGPL-3.0):
+their files then open in Creality Print as native projects.
 """
 import json, os, re, sys
 
@@ -96,8 +100,9 @@ def resolve(index, ptype, name, seen=None):
     return merged
 
 
-def strip_meta(d):
-    return {k: v for k, v in d.items() if k not in META_KEYS}
+def strip_meta(d, slicer='orca'):
+    out = {k: v for k, v in d.items() if k not in META_KEYS}
+    return cp_normalize(out) if slicer == 'crealityprint' else out
 
 
 def first(v):
@@ -117,7 +122,28 @@ def bed_of(machine):
     return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
 
 
-def build_bundle(index, printer_id, conf):
+# Vendor folders built from Creality Print instead of OrcaSlicer (see main()).
+CREALITYPRINT_VENDORS = {'Creality'}
+
+# Creality Print profiles store many vector options as plain strings
+# ("220", "0x0,220x0,..."). In a project file they are lists, so normalise
+# them with the key list taken from a project saved by Creality Print.
+CP_LIST_KEYS = set(json.load(open(os.path.join(os.path.dirname(__file__), 'crealityprint_list_keys.json'))))
+
+
+def cp_normalize(settings):
+    out = {}
+    for k, v in settings.items():
+        if k in CP_LIST_KEYS and isinstance(v, str):
+            if ',' in v and 'gcode' not in k and 'notes' not in k:
+                v = [x.strip() for x in v.split(',')]
+            else:
+                v = [v]
+        out[k] = v
+    return out
+
+
+def build_bundle(index, printer_id, conf, slicer='orca'):
     vendor, model, label, suffix, multi = conf[:5]
     vendor_name = conf[5] if len(conf) > 5 else vendor
     machines = {}
@@ -135,7 +161,7 @@ def build_bundle(index, printer_id, conf):
         noz = nozzle_of(r)
         if not noz:
             continue
-        settings = strip_meta(r)
+        settings = strip_meta(r, slicer)
         settings['printer_settings_id'] = name
         machines[noz] = settings
         machine_names[name] = noz
@@ -151,7 +177,7 @@ def build_bundle(index, printer_id, conf):
         nozzles = sorted({machine_names[m] for m in compat if m in machine_names})
         if not nozzles:
             continue
-        settings = strip_meta(r)
+        settings = strip_meta(r, slicer)
         lh = float(first(settings.get('layer_height', '0.2')))
         for noz in nozzles:
             processes.append({'id': name, 'nozzle': noz, 'layer_height': round(lh, 4), 'settings': settings})
@@ -170,7 +196,7 @@ def build_bundle(index, printer_id, conf):
         nozzles = sorted({machine_names[m] for m in compat if m in machine_names})
         if not nozzles:
             continue
-        settings = strip_meta(r)
+        settings = strip_meta(r, slicer)
         settings['filament_settings_id'] = [name]
         brand = first(settings.get('filament_vendor')) or 'Generic'
         # The converter only picks the printer brand's or generic filaments.
@@ -203,7 +229,7 @@ def build_bundle(index, printer_id, conf):
         'min_filament_slots': 1,
         'supports_multi_color_hardware': bool(multi) or extruders > 1,
         'plate_spacing_mm': round(w * 1.2, 3),
-        'slicer_version': 'orca',
+        'slicer_version': slicer,
     }
     nozzles = sorted(machines.keys(), key=float)
     return {'spec': spec, 'nozzles': nozzles, 'machines': machines,
@@ -233,15 +259,20 @@ def main():
     entries = []
     os.makedirs(out_dir, exist_ok=True)
     cache = {}
+    cp_root = os.environ.get('CREALITYPRINT_PROFILES')
     for pid in wanted:
         conf = PRINTERS[pid]
         vendor = conf[0]
+        slicer = 'crealityprint' if cp_root and vendor in CREALITYPRINT_VENDORS else 'orca'
         if vendor not in cache:
-            # Vendor filaments may inherit from OrcaFilamentLibrary (@System).
-            index = load_tree(os.path.join(root, 'OrcaFilamentLibrary'))
-            index.update(load_tree(os.path.join(root, vendor)))
+            if slicer == 'crealityprint':
+                index = load_tree(os.path.join(cp_root, vendor))
+            else:
+                # Vendor filaments may inherit from OrcaFilamentLibrary (@System).
+                index = load_tree(os.path.join(root, 'OrcaFilamentLibrary'))
+                index.update(load_tree(os.path.join(root, vendor)))
             cache[vendor] = index
-        bundle = build_bundle(cache[vendor], pid, conf)
+        bundle = build_bundle(cache[vendor], pid, conf, slicer)
         path = os.path.join(out_dir, f'{pid}.json')
         with open(path, 'w', encoding='utf-8') as fh:
             json.dump(bundle, fh, ensure_ascii=False, separators=(',', ':'))
@@ -250,6 +281,7 @@ def main():
             'id': pid, 'vendor': spec['vendor'], 'label': conf[2], 'engine': 'orca',
             'fileSuffix': conf[3], 'nozzles': bundle['nozzles'],
             'multiColor': spec['supports_multi_color_hardware'],
+            'slicer': slicer,
         })
         print(f'{pid:26s} nozzles={",".join(bundle["nozzles"]):18s} processes={len(bundle["processes"]):3d} '
               f'filaments={len(bundle["filaments"]):3d} bed={bundle["spec"]["bed_width"]:g}x{bundle["spec"]["bed_depth"]:g} '

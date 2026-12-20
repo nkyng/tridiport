@@ -393,6 +393,20 @@ function c5ResolveFilamentProfile(bundle, nozzle, filamentBrand, materialType, s
   }
   const extra = vendor.toLowerCase() === 'flashforge' ? [] : C5_EXTRA_VARIANT_TOKENS;
 
+  if (bundle.spec?.slicer_version === 'crealityprint' && brand === 'vendor') {
+    // Creality Print's own default line: the printer's default filament when
+    // the material matches, otherwise "Hyper <material>".
+    const pool = byBrandNozzle.length ? byBrandNozzle : byBrand;
+    const defaults = c5ExtractStringList(bundle.machines?.[nozzle] || {}, 'default_filament_profile');
+    for (const mat of candidates) {
+      const def = pool.find(f => defaults.includes(f.id) &&
+        String(f.material_type).toUpperCase() === String(mat).toUpperCase());
+      if (def) return def;
+      const hyper = pool.find(f => String(f.id).toUpperCase().startsWith(`HYPER ${String(mat).toUpperCase()} @`));
+      if (hyper) return hyper;
+    }
+  }
+
   const found =
     c5PickBestFilamentMatch(candidates, byBrandNozzle, extra) ||
     c5PickBestFilamentMatch(candidates, byBrand, extra) ||
@@ -657,7 +671,9 @@ function c5TransformProjectSettings(sourceConfig, options, profiles) {
   out.filament_colour = finalColors.slice();
   out.filament_multi_colour = finalColors.slice();
   out.filament_settings_id = resolved.map(f => f.id);
-  out.filament_ids = resolved.map(f => f.setting_id);
+  // Creality Print identifies filaments by filament_id (e.g. 01001 = Hyper PLA).
+  out.filament_ids = resolved.map(f =>
+    (spec.slicer_version === 'crealityprint' && c5ValueAsString(f.settings?.filament_id)) || f.setting_id);
   out.filament_map = spec.physical_extruders > 1
     ? Array.from({ length: slotCount }, (_, i) => String((i % spec.physical_extruders) + 1))
     : Array.from({ length: slotCount }, () => '1');
@@ -1159,7 +1175,7 @@ function c5ComputeItemDeltas(parsed, modelSettings, boundsMap, sourceBed, spec, 
   return { deltas, didRecenter, plateLayout };
 }
 
-function c5Rewrite3dModel(xml, deltas) {
+function c5Rewrite3dModel(xml, deltas, application = 'OrcaSlicer-2.3.0') {
   const counters = new Map();
   let out = xml.replace(
     /<((?:[\w.-]+:)?item)\b((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g,
@@ -1191,7 +1207,7 @@ function c5Rewrite3dModel(xml, deltas) {
   );
   out = out.replace(
     /(<(?:[\w.-]+:)?metadata\b[^>]*\bname\s*=\s*"Application"[^>]*>)([^<]*)(<\/)/,
-    (_w, open, _text, close) => `${open}OrcaSlicer-2.3.0${close}`
+    (_w, open, _text, close) => `${open}${application}${close}`
   );
   return out;
 }
@@ -1332,6 +1348,68 @@ async function c5ReadUserOptions() {
 // Main entry (convert_service.rs)
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Creality Print projects
+// Creality Print treats a 3MF as its own project only when it has
+// Metadata/creality.config; otherwise it asks for a printer and replaces the
+// profiles. Its 7.1 release also rejects two values Bambu files use.
+// ---------------------------------------------------------------------------
+
+const C5_CP_VERSION = '7.1.0.4414';
+const C5_CP_APPLICATION = `Creality_Print V${C5_CP_VERSION} Release`;
+
+function c5CrealityPrintConfig(date) {
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<config>',
+    '    <metadata key="Company" value="Creality"/>',
+    '    <metadata key="Application" value="Creality_Print"/>',
+    `    <metadata key="AppVersion" value="${C5_CP_VERSION}"/>`,
+    '    <metadata key="AppStage" value="Release"/>',
+    '    <metadata key="FileVersion" value="1.0"/>',
+    '    <metadata key="FileType" value="Undefined"/>',
+    `    <metadata key="CreationDate" value="${date}"/>`,
+    '</config>',
+    '',
+  ].join('\n');
+}
+
+function c5CrealityPrintSliceInfo() {
+  const v = C5_CP_VERSION.split('.').map((n, i) => (i < 3 ? n.padStart(2, '0') : n)).join('.');
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<config>',
+    '  <header>',
+    '    <header_item key="X-CX-Client-Type" value="creality_print"/>',
+    `    <header_item key="X-CX-Client-Version" value="${v}"/>`,
+    '  </header>',
+    '</config>',
+    '',
+  ].join('\n');
+}
+
+// Options Creality Print keeps as a single value where Orca/Bambu use lists.
+const C5_CP_SCALAR_KEYS = ['flush_multiplier', 'material_flow_temp_graph'];
+
+function c5ApplyCrealityPrintFixups(config, process) {
+  config.version = C5_CP_VERSION;
+  for (const key of C5_CP_SCALAR_KEYS) {
+    if (Array.isArray(config[key])) config[key] = config[key].length ? String(config[key][0]) : '';
+  }
+  // -1 (automatic) is not accepted by Creality Print 7.1: use the profile value.
+  const raft = c5ParseF64(c5ValueAsString(config.raft_first_layer_expansion) ?? '');
+  if (!Number.isFinite(raft) || raft < 0) {
+    const fromProfile = c5ParseF64(c5ValueAsString(process?.settings?.raft_first_layer_expansion) ?? '');
+    config.raft_first_layer_expansion = String(Number.isFinite(fromProfile) && fromProfile >= 0 ? fromProfile : 2);
+  }
+  // 0 ("default filament") arrived in 7.2; 7.1 needs 1, which 7.2+ maps back to 0.
+  for (const key of ['wall_filament', 'sparse_infill_filament', 'solid_infill_filament']) {
+    if (!(key in config)) continue;
+    const n = c5ParseUsize(c5ValueAsString(config[key]));
+    if (!Number.isFinite(n) || n < 1) config[key] = '1';
+  }
+}
+
 function c5ShouldStripEntry(name) {
   if (name === 'Metadata/cut_information.xml' || name === 'Metadata/filament_sequence.json') return true;
   return name.startsWith('Metadata/plate_') && name.endsWith('.json');
@@ -1377,7 +1455,12 @@ async function c5ConvertBuffer(inputBuffer, options, profiles) {
   const { deltas, didRecenter, plateLayout } = c5ComputeItemDeltas(
     parsed, modelSettings, boundsMap, sourceBed, bundle.spec, opts.recenterIfDifferentBed
   );
-  if (bundle.spec.slicer_version === 'orca') {
+  const isCrealityPrint = bundle.spec.slicer_version === 'crealityprint';
+  if (isCrealityPrint) {
+    const process = bundle.processes.find(p => p.id === transformed.appliedProcessProfile);
+    c5ApplyCrealityPrintFixups(transformed.config, process);
+  }
+  if (bundle.spec.slicer_version === 'orca' || isCrealityPrint) {
     const tower = c5PlaceWipeTowers(
       transformed.config, plateLayout, boundsMap, deltas, transformed.filamentCountFinal
     );
@@ -1391,7 +1474,14 @@ async function c5ConvertBuffer(inputBuffer, options, profiles) {
 
   const replacements = new Map();
   replacements.set('Metadata/project_settings.config', JSON.stringify(transformed.config, null, 2));
-  replacements.set('3D/3dmodel.model', c5Rewrite3dModel(modelXml, deltas));
+  replacements.set('3D/3dmodel.model', c5Rewrite3dModel(
+    modelXml, deltas, isCrealityPrint ? C5_CP_APPLICATION : undefined
+  ));
+  if (isCrealityPrint) {
+    const today = new Date().toISOString().slice(0, 10);
+    replacements.set('Metadata/creality.config', c5CrealityPrintConfig(today));
+    replacements.set('Metadata/slice_info.config', c5CrealityPrintSliceInfo());
+  }
   if (modelSettingsXml !== null) {
     replacements.set(
       'Metadata/model_settings.config',
