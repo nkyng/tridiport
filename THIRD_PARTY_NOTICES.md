@@ -35,6 +35,14 @@ preset's `inherits` chain and removes slicer metadata; the setting values are
 unchanged, and only the printer brand's own and generic filament presets are
 kept. These files remain under the GNU Affero General Public License v3.0.
 
+The Creality printer profiles in `assets/orca/creality_*.json` come instead
+from Creality Print's own profiles (`resources/profiles/Creality`, commit
+`0ca06cb`, https://github.com/CrealityOfficial/CrealityPrint, GNU Affero
+General Public License v3.0), built by the same script, so converted files open
+in Creality Print as native projects. Besides resolving `inherits`, the script
+only writes single values as lists where Creality Print's project files use
+lists.
+
 ---
 
 ## MakerWorld to Snapmaker U1
