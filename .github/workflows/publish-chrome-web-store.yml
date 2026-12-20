@@ -1,0 +1,71 @@
+name: Publicar na Chrome Web Store
+
+# Roda quando uma tag de versão (ex.: v1.1.3) é enviada ao GitHub,
+# ou manualmente em Actions → "Publicar na Chrome Web Store" → Run workflow.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: 'Enviar para análise depois do upload (desmarque para só subir o rascunho)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chrome-web-store
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      CWS_EXTENSION_ID: gicbcmejmgnlopngnhjiibfepbiebdnk
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Conferir versão
+        id: version
+        run: |
+          VERSION=$(node -p "require('./manifest.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "manifest.json: $VERSION"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/v}"
+            if [[ "$TAG" != "$VERSION" ]]; then
+              echo "::error::A tag v$TAG não bate com a versão do manifest.json ($VERSION)."
+              exit 1
+            fi
+          fi
+
+      - name: Validar arquivos
+        run: |
+          for f in *.js; do node --check "$f"; done
+          node -e "JSON.parse(require('fs').readFileSync('manifest.json'));JSON.parse(require('fs').readFileSync('config.json'))"
+
+      - name: Gerar o ZIP
+        run: |
+          zip -qr "tridiport-${{ steps.version.outputs.version }}.zip" . \
+            -x ".git/*" ".github/*" "store/*" ".gitignore" "manifest.firefox.json"
+          ls -la tridiport-*.zip
+
+      - name: Enviar para a Chrome Web Store
+        env:
+          CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CWS_SUBMIT: ${{ github.event_name == 'workflow_dispatch' && (inputs.submit && 'true' || 'false') || 'true' }}
+          ZIP_PATH: tridiport-${{ steps.version.outputs.version }}.zip
+        run: node .github/scripts/cws-publish.mjs
+
+      - name: Guardar o ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: tridiport-${{ steps.version.outputs.version }}
+          path: tridiport-*.zip
