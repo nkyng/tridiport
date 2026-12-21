@@ -13,19 +13,20 @@ Textos para colar no painel do desenvolvedor (Store listing / Privacy).
 
 ## Descrição
 
-TridiPort leva o arquivo do MakerWorld direto para a sua impressora 3D.
+TridiPort leva o modelo do MakerWorld direto para a sua impressora 3D, em 1 clique.
 
-Na página de um modelo, a extensão adiciona o botão da sua impressora ao lado do filtro de impressoras. Escolha o perfil de impressão e clique em "Converter para…": o projeto 3MF é baixado já ajustado, pronto para abrir no fatiador.
+Na página de um modelo, a extensão coloca o botão da sua impressora ao lado do filtro de impressoras. Escolha o perfil de impressão e clique em "Converter para…": o projeto 3MF é baixado já ajustado, pronto para abrir no fatiador.
 
-Funciona com dezenas de impressoras das marcas mais usadas no Brasil. Escolha a sua na página de opções: lá está a lista completa.
-
-Também converte arquivos baixados de outros sites: na página de opções, solte o 3MF e receba a versão para a sua impressora.
+São 35 impressoras de 6 marcas, com os perfis oficiais de cada fabricante. Escolha a sua na página de opções: lá está a lista completa.
 
 O que a conversão faz:
 • Aplica os perfis oficiais de máquina, processo e filamento da impressora escolhida
-• Mantém os ajustes do autor do modelo, como altura de camada, paredes, preenchimento, suportes e temperaturas
-• Organiza os filamentos das impressoras multicoloridas e centraliza as peças na mesa
-• Pode deixar o botão já selecionado ao abrir um modelo
+• Usa a mesma altura de camada do perfil escolhido no MakerWorld
+• Mantém os ajustes do autor: paredes, preenchimento, suportes, temperaturas e outros
+• Mantém as cores de cada parte e coloca a torre de limpeza dentro da mesa
+• Centraliza as peças na mesa da sua impressora
+
+Também converte arquivos de outros sites: na página de opções, solte o 3MF e receba a versão para a sua impressora.
 
 Privacidade: a conversão acontece no seu computador. Nenhum arquivo é enviado para servidor, e não há conta, anúncios ou limite de uso.
 
@@ -48,10 +49,10 @@ Extensão gratuita e de código aberto, feita pela Tridimenta. Confira sempre o 
 
 | Arquivo | Uso |
 |---|---|
-| screenshot-1-makerworld-1280x800.png | Captura de tela 1 (página real do MakerWorld com o botão ativo) |
-| screenshot-2-um-clique-1280x800.png | Captura de tela 2 |
-| screenshot-3-hero-1280x800.png | Captura de tela 3 |
-| screenshot-4-opcoes-1280x800.png | Captura de tela 4 |
+| screenshot-1-botao-1280x800.png | Captura de tela 1: botão da impressora no MakerWorld |
+| screenshot-2-impressoras-1280x800.png | Captura de tela 2: as 35 impressoras (a lista vai na imagem, não no texto) |
+| screenshot-3-fatiador-1280x800.png | Captura de tela 3: projeto aberto no fatiador com o perfil certo |
+| screenshot-4-opcoes-1280x800.png | Captura de tela 4: página de opções |
 | promo-pequeno-440x280.png | Bloco promocional pequeno |
 | promo-marquee-1400x560.png | Bloco promocional marquee (opcional) |
 | ../assets/icons/icon128.png | Ícone da loja |
